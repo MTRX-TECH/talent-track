@@ -1,7 +1,5 @@
-# MTRX ANIMATION STUDIO: REVISED MASTER ARCHITECTURAL SPECIFICATION (V2.0)
-**Organization:** MTRX Entertainment  
-**Project:** MTRX Animation Studio  
-**Target Environment:** Windows 11 (Intel Core i7-1255U, 16 GB RAM, Intel Iris Xe)  
-**Budget Target:** ₹0 (Free & Open Source / Zero-Cost Quotas / Resilient Fallbacks)  
+# MTRX ANIMATION STUDIO: ARCHITECTURE & IMPLEMENTATION MASTER PLAN (V2.1)
+Refer to the complete authoritative specification in `C:\Users\maran\.gemini\antigravity\brain\e377a38e-6d59-46ce-b753-68e99fb65c0b\mtrx_architecture_spec.md`.
 
-*Note: For the full detailed specification, refer to the artifact or `backend/app` schema implementations.*
+Schema source of truth: `backend/alembic/versions/59b822743d5e_initial_schema_v2.py`.
+Verified commit: `104a946e9e31fd80fb2cef95d62d363315755f8d`
