@@ -20,6 +20,7 @@ from app.schemas.episode import (
 from app.services.story_service import StoryService
 from app.services.pipeline_service import PipelineService
 from app.services.review_service import ReviewService
+from app.services.script_import_service import ScriptImportService, ScriptImportPayload
 
 router = APIRouter(prefix="/api/episodes", tags=["Episodes"])
 
@@ -145,6 +146,26 @@ def submit_variant_review(variant_id: str, review_in: ReviewCreate, db: Session 
         return log_entry
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/{episode_id}/import-script")
+def import_episode_script(
+    episode_id: str,
+    payload: ScriptImportPayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Imports pre-written or LLM-generated bilingual script into an episode.
+    Strictly validates schema, camera motions, character bindings, and resets the Tamil Review Gate.
+    """
+    svc = ScriptImportService(db)
+    try:
+        res = svc.import_script(episode_id, payload)
+        return res
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Script import failed: {str(e)}")
 
 
 @router.get("/variants/{variant_id}/render", response_model=Optional[VideoRenderResponse])

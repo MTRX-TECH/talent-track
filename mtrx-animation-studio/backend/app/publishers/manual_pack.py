@@ -19,6 +19,9 @@ from app.models import (
     PublishingQueue, EpisodeVariant, VideoRender, Episode, Story,
     PublishMetadata, PublishAuditLog
 )
+from app.services.distribution_service import (
+    DistributionService, validate_platform_metadata
+)
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +99,13 @@ class ManualPublishPackGenerator:
         description = meta.description if meta else default_desc
         tags = meta.tags if (meta and meta.tags) else tags_str
         privacy = meta.privacy_status if meta else "private"
+
+        # 1. Enforce publish-time ordering check before packaging
+        dist_svc = DistributionService(self.db)
+        dist_svc.verify_publish_prerequisites(publishing_job_id)
+
+        # 2. Validate metadata character limits
+        validate_platform_metadata(job.platform, title, description, tags)
 
         # Output pack directory & zip path
         packs_dir = self.storage_root / "publish_packs" / story.id

@@ -2,7 +2,7 @@
 MTRX Animation Studio - Job Pydantic Schemas
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, Any
 from datetime import datetime
 
@@ -13,6 +13,8 @@ class JobCreate(BaseModel):
     payload: dict = {}
 
 class JobResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     job_type: str
     entity_type: str
@@ -25,6 +27,3 @@ class JobResponse(BaseModel):
     created_at: datetime
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True

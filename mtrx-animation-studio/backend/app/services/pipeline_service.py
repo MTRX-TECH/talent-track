@@ -5,6 +5,7 @@ layered compositing, ASS subtitle burning, and FFmpeg vertical video rendering.
 Enforces story isolation, approval binding, and Tamil review gates.
 """
 
+import json
 import hashlib
 import logging
 from datetime import datetime
@@ -15,7 +16,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import (
     EpisodeVariant, Episode, Story, Scene, SceneCharacterLayer,
-    Character, CharacterExpression, AudioTrack, Subtitle, VideoRender, ReviewLog
+    Character, CharacterExpression, AudioTrack, Subtitle, VideoRender, ReviewLog,
+    PublishingQueue, PublishAuditLog
 )
 from app.engines.image import get_image_adapter
 from app.engines.voice import get_voice_adapter
@@ -317,6 +319,28 @@ class PipelineService:
         variant.approved_at = None
         variant.approval_render_hash = None
 
+        # Hold any active queued jobs for this variant so the obsolete render is never published!
+        active_jobs = self.db.query(PublishingQueue).filter(
+            PublishingQueue.episode_variant_id == variant.id,
+            PublishingQueue.status.in_(["queued", "publishing"])
+        ).all()
+        for q_job in active_jobs:
+            q_job.status = "held"
+            q_job.hold_reason = "Re-render produced: new render requires re-approval before publishing"
+            audit = PublishAuditLog(
+                publishing_job_id=q_job.id,
+                episode_variant_id=variant.id,
+                platform=q_job.platform,
+                action="job_held",
+                actor="system_guard",
+                details_json=json.dumps({
+                    "reason": q_job.hold_reason,
+                    "new_render_hash": render_rec.asset_hash,
+                    "re_rendered_at": datetime.utcnow().isoformat()
+                })
+            )
+            self.db.add(audit)
+
         self.db.commit()
 
         return {
@@ -343,7 +367,10 @@ class PipelineService:
         return hashlib.sha256(full_script.encode("utf-8")).hexdigest()
 
     def invalidate_variant_approval(self, variant_id: str, reason: str = "Language asset modified"):
-        """Invalidates approval only for this specific language variant (language-scoped invalidation)."""
+        """
+        Invalidates approval for this specific variant and immediately places
+        any active queued jobs on HOLD to prevent publishing an invalidated render.
+        """
         variant = self.db.query(EpisodeVariant).filter(
             EpisodeVariant.id == variant_id
         ).first()
@@ -352,19 +379,38 @@ class PipelineService:
             variant.approved_by = None
             variant.approved_at = None
             variant.approval_render_hash = None
+
+            # Hold any active queued publishing jobs
+            active_jobs = self.db.query(PublishingQueue).filter(
+                PublishingQueue.episode_variant_id == variant_id,
+                PublishingQueue.status.in_(["queued", "publishing"])
+            ).all()
+
+            for q_job in active_jobs:
+                q_job.status = "held"
+                q_job.hold_reason = f"Approval invalidated after queueing: {reason}"
+                audit = PublishAuditLog(
+                    publishing_job_id=q_job.id,
+                    episode_variant_id=variant_id,
+                    platform=q_job.platform,
+                    action="job_held",
+                    actor="system_guard",
+                    details_json=json.dumps({
+                        "reason": q_job.hold_reason,
+                        "invalidated_at": datetime.utcnow().isoformat()
+                    })
+                )
+                self.db.add(audit)
+
             self.db.commit()
 
     def invalidate_episode_approvals(self, episode_id: str, reason: str = "Visual asset modified"):
-        """Invalidates approvals for ALL language variants of this episode (visual changes invalidate both)."""
+        """Invalidates approvals for ALL language variants of this episode and holds active queue jobs."""
         variants = self.db.query(EpisodeVariant).filter(
             EpisodeVariant.episode_id == episode_id
         ).all()
         for var in variants:
-            var.status = "needs_review"
-            var.approved_by = None
-            var.approved_at = None
-            var.approval_render_hash = None
-        self.db.commit()
+            self.invalidate_variant_approval(var.id, reason=reason)
 
     def replace_scene_image(
         self,

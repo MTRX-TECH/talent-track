@@ -10,7 +10,10 @@ from app.models.episode import Episode, EpisodeVariant, PlotThread, ContinuityLe
 from app.models.scene import Scene, SceneCharacterLayer
 from app.models.media import AudioTrack, Subtitle, VideoRender
 from app.models.job import Job, ProviderRun
-from app.models.publishing import PublishingQueue, PublishMetadata, PublishAuditLog, OAuthToken, AnalyticsRecord
+from app.models.publishing import (
+    PublishingQueue, PublishMetadata, PublishAuditLog, OAuthToken,
+    AnalyticsRecord, ChannelSnapshot
+)
 
 __all__ = [
     "Base",
@@ -37,4 +40,5 @@ __all__ = [
     "PublishAuditLog",
     "OAuthToken",
     "AnalyticsRecord",
+    "ChannelSnapshot",
 ]

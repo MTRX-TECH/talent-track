@@ -1,15 +1,17 @@
 """
 MTRX Animation Studio - Authentic Analytics Service
-Gathers platform metrics directly from analytics_records and publishing_queue.
-Never simulates or fabricates vanity statistics; explicitly provides honest "no data" states.
+Gathers platform metrics directly from analytics_records, publishing_queue, and channel_snapshots.
+Never simulates or fabricates vanity statistics; supports honest manual entry/CSV import,
+channel subscriber tracking, and comparative breakdowns by style and language.
 """
 
+from datetime import datetime
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.models import (
-    PublishingQueue, AnalyticsRecord, EpisodeVariant, Episode, Story
+    PublishingQueue, AnalyticsRecord, ChannelSnapshot, EpisodeVariant, Episode, Story, VideoRender
 )
 
 
@@ -17,12 +19,79 @@ class AnalyticsService:
     def __init__(self, db: Session):
         self.db = db
 
+    def record_metric(
+        self,
+        publishing_job_id: str,
+        views: Optional[int] = None,
+        reach: Optional[int] = None,
+        likes: Optional[int] = None,
+        comments: Optional[int] = None,
+        shares: Optional[int] = None,
+        avg_watch_time: Optional[float] = None,
+        retention_rate: Optional[float] = None,
+        source: str = "manual_entry",
+    ) -> AnalyticsRecord:
+        """Records genuine performance metrics for a publishing job (manual or CSV import)."""
+        job = self.db.query(PublishingQueue).filter(PublishingQueue.id == publishing_job_id).first()
+        if not job:
+            raise ValueError(f"PublishingQueue {publishing_job_id} not found")
+
+        # Validate non-negative numbers
+        for val, name in [(views, "views"), (reach, "reach"), (likes, "likes"), (comments, "comments"), (shares, "shares")]:
+            if val is not None and val < 0:
+                raise ValueError(f"{name} cannot be negative")
+
+        rec = AnalyticsRecord(
+            publishing_job_id=job.id,
+            platform=job.platform,
+            external_id=job.external_id or "manual_post",
+            views=views,
+            reach=reach,
+            likes=likes,
+            comments=comments,
+            shares=shares,
+            avg_watch_time=avg_watch_time,
+            retention_rate=retention_rate,
+            source=source,
+            recorded_at=datetime.utcnow()
+        )
+        self.db.add(rec)
+        self.db.commit()
+        self.db.refresh(rec)
+        return rec
+
+    def record_channel_snapshot(
+        self,
+        platform: str,
+        subscribers_or_followers: int,
+        account_name: str = "default",
+        total_lifetime_views: Optional[int] = None,
+        total_lifetime_posts: Optional[int] = None,
+        source: str = "manual_entry",
+    ) -> ChannelSnapshot:
+        """Records audience growth snapshot (subscribers / followers) for channel tracking."""
+        if subscribers_or_followers < 0:
+            raise ValueError("subscribers_or_followers cannot be negative")
+
+        snap = ChannelSnapshot(
+            platform=platform,
+            account_name=account_name,
+            subscribers_or_followers=subscribers_or_followers,
+            total_lifetime_views=total_lifetime_views,
+            total_lifetime_posts=total_lifetime_posts,
+            source=source,
+            recorded_at=datetime.utcnow()
+        )
+        self.db.add(snap)
+        self.db.commit()
+        self.db.refresh(snap)
+        return snap
+
     def get_overview(self) -> Dict[str, Any]:
         """
         Returns a genuine performance overview.
         If no external posts have been published yet, returns an authentic empty state.
         """
-        # Count queue statuses
         status_counts = dict(
             self.db.query(PublishingQueue.status, func.count(PublishingQueue.id))
             .group_by(PublishingQueue.status)
@@ -31,9 +100,9 @@ class AnalyticsService:
         queued_count = status_counts.get("queued", 0)
         needs_manual_count = status_counts.get("needs_manual", 0)
         published_count = status_counts.get("published", 0)
+        held_count = status_counts.get("held", 0)
         total_queue_jobs = sum(status_counts.values())
 
-        # Check for actual analytics records
         records = self.db.query(AnalyticsRecord).all()
 
         if not records or published_count == 0:
@@ -54,6 +123,7 @@ class AnalyticsService:
                     "queued_count": queued_count,
                     "needs_manual_count": needs_manual_count,
                     "published_count": published_count,
+                    "held_count": held_count,
                 },
                 "per_platform": {
                     "youtube": {"published": 0, "views": 0, "likes": 0},
@@ -63,7 +133,6 @@ class AnalyticsService:
                 "recent_posts": [],
             }
 
-        # Calculate actual non-negative metrics
         total_views = sum(r.views or 0 for r in records)
         total_likes = sum(r.likes or 0 for r in records)
         total_comments = sum(r.comments or 0 for r in records)
@@ -92,6 +161,7 @@ class AnalyticsService:
                 "queued_count": queued_count,
                 "needs_manual_count": needs_manual_count,
                 "published_count": published_count,
+                "held_count": held_count,
             },
             "per_platform": {
                 "youtube": {
@@ -116,8 +186,69 @@ class AnalyticsService:
                     "external_id": r.external_id,
                     "views": r.views,
                     "likes": r.likes,
+                    "source": r.source,
                     "recorded_at": r.recorded_at.isoformat(),
                 }
                 for r in records[-10:]
             ],
         }
+
+    def get_comparisons(self) -> Dict[str, Any]:
+        """Returns performance breakdown by animation style and language."""
+        results = (
+            self.db.query(
+                Story.visual_style,
+                EpisodeVariant.language,
+                func.count(AnalyticsRecord.id).label("records_count"),
+                func.sum(AnalyticsRecord.views).label("total_views"),
+                func.sum(AnalyticsRecord.likes).label("total_likes")
+            )
+            .join(PublishingQueue, AnalyticsRecord.publishing_job_id == PublishingQueue.id)
+            .join(EpisodeVariant, PublishingQueue.episode_variant_id == EpisodeVariant.id)
+            .join(Episode, EpisodeVariant.episode_id == Episode.id)
+            .join(Story, Episode.story_id == Story.id)
+            .group_by(Story.visual_style, EpisodeVariant.language)
+            .all()
+        )
+
+        by_style: Dict[str, Any] = {}
+        by_language: Dict[str, Any] = {"ta": {"views": 0, "likes": 0}, "en": {"views": 0, "likes": 0}}
+
+        for style, lang, count, views, likes in results:
+            v = views or 0
+            l = likes or 0
+            if style not in by_style:
+                by_style[style] = {"views": 0, "likes": 0, "posts": 0}
+            by_style[style]["views"] += v
+            by_style[style]["likes"] += l
+            by_style[style]["posts"] += count
+
+            if lang in by_language:
+                by_language[lang]["views"] += v
+                by_language[lang]["likes"] += l
+
+        return {
+            "by_style": by_style,
+            "by_language": by_language,
+        }
+
+    def get_channel_snapshots(self, platform: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Returns chronological audience growth snapshots."""
+        query = self.db.query(ChannelSnapshot)
+        if platform:
+            query = query.filter(ChannelSnapshot.platform == platform)
+        snaps = query.order_by(ChannelSnapshot.recorded_at.asc()).all()
+
+        return [
+            {
+                "id": s.id,
+                "platform": s.platform,
+                "account_name": s.account_name,
+                "subscribers_or_followers": s.subscribers_or_followers,
+                "total_lifetime_views": s.total_lifetime_views,
+                "total_lifetime_posts": s.total_lifetime_posts,
+                "source": s.source,
+                "recorded_at": s.recorded_at.isoformat(),
+            }
+            for s in snaps
+        ]

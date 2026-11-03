@@ -37,6 +37,35 @@ class MarkPublishedRequest(BaseModel):
     permalink: Optional[str] = None
 
 
+class ManualAnalyticsEntryRequest(BaseModel):
+    publishing_job_id: str
+    views: Optional[int] = None
+    reach: Optional[int] = None
+    likes: Optional[int] = None
+    comments: Optional[int] = None
+    shares: Optional[int] = None
+    avg_watch_time: Optional[float] = None
+    retention_rate: Optional[float] = None
+    source: str = "manual_entry"
+
+
+class ChannelSnapshotRequest(BaseModel):
+    platform: str
+    subscribers_or_followers: int
+    account_name: str = "default"
+    total_lifetime_views: Optional[int] = None
+    total_lifetime_posts: Optional[int] = None
+    source: str = "manual_entry"
+
+
+class InterleaveScheduleRequest(BaseModel):
+    story_ids: List[str]
+    platform: str = "manual"
+    cadence_mode: str = "standard"
+    made_for_kids: int = 0
+    language: str = "ta"
+
+
 @router.post("/queue")
 def dispatch_to_queue(req: QueueDispatchRequest, db: Session = Depends(get_db)):
     """Dispatches an approved episode variant to the publishing queue."""
@@ -162,3 +191,91 @@ def get_analytics_overview(db: Session = Depends(get_db)):
     """Returns genuine performance analytics with authentic empty states."""
     svc = AnalyticsService(db)
     return svc.get_overview()
+
+
+@router.post("/analytics/manual-entry")
+def record_manual_analytics(req: ManualAnalyticsEntryRequest, db: Session = Depends(get_db)):
+    """Records real performance metrics from YouTube Studio / Instagram Insights (manual or CSV entry)."""
+    svc = AnalyticsService(db)
+    try:
+        rec = svc.record_metric(
+            publishing_job_id=req.publishing_job_id,
+            views=req.views,
+            reach=req.reach,
+            likes=req.likes,
+            comments=req.comments,
+            shares=req.shares,
+            avg_watch_time=req.avg_watch_time,
+            retention_rate=req.retention_rate,
+            source=req.source,
+        )
+        return {
+            "status": "success",
+            "record_id": rec.id,
+            "views": rec.views,
+            "likes": rec.likes,
+            "source": rec.source,
+            "recorded_at": rec.recorded_at.isoformat(),
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/analytics/channel-snapshot")
+def record_channel_snapshot(req: ChannelSnapshotRequest, db: Session = Depends(get_db)):
+    """Records audience growth (subscriber/follower count) over time."""
+    svc = AnalyticsService(db)
+    try:
+        snap = svc.record_channel_snapshot(
+            platform=req.platform,
+            subscribers_or_followers=req.subscribers_or_followers,
+            account_name=req.account_name,
+            total_lifetime_views=req.total_lifetime_views,
+            total_lifetime_posts=req.total_lifetime_posts,
+            source=req.source,
+        )
+        return {
+            "status": "success",
+            "snapshot_id": snap.id,
+            "platform": snap.platform,
+            "subscribers_or_followers": snap.subscribers_or_followers,
+            "recorded_at": snap.recorded_at.isoformat(),
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/analytics/comparisons")
+def get_analytics_comparisons(db: Session = Depends(get_db)):
+    """Returns comparative performance breakdown by animation style and language."""
+    svc = AnalyticsService(db)
+    return svc.get_comparisons()
+
+
+@router.get("/analytics/channel-snapshots")
+def list_channel_snapshots(platform: Optional[str] = None, db: Session = Depends(get_db)):
+    """Returns chronological channel growth snapshots."""
+    svc = AnalyticsService(db)
+    return svc.get_channel_snapshots(platform=platform)
+
+
+@router.post("/interleave-schedule")
+def schedule_interleaved_stories(req: InterleaveScheduleRequest, db: Session = Depends(get_db)):
+    """
+    Schedules round-robin interleaved batch across active stories:
+    Slot 1: Story 1, Slot 2: Story 2, Slot 3: Story 3...
+    Skips unapproved stories gracefully.
+    """
+    svc = DistributionService(db)
+    jobs = svc.schedule_batch_interleaved(
+        story_ids=req.story_ids,
+        platform=req.platform,
+        cadence_mode=req.cadence_mode,
+        made_for_kids=req.made_for_kids,
+        language=req.language,
+    )
+    return {
+        "status": "success",
+        "queued_jobs_count": len(jobs),
+        "job_ids": [j.id for j in jobs],
+    }

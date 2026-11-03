@@ -2,7 +2,7 @@
 MTRX Animation Studio - Character & Expression Schemas
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 
@@ -12,12 +12,11 @@ class CharacterExpressionBase(BaseModel):
     asset_hash: str
 
 class CharacterExpressionResponse(CharacterExpressionBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     character_id: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class CharacterBase(BaseModel):
     story_id: str
@@ -32,10 +31,9 @@ class CharacterCreate(CharacterBase):
     pass
 
 class CharacterResponse(CharacterBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     is_archived: bool
     created_at: datetime
     expressions: List[CharacterExpressionResponse] = []
-
-    class Config:
-        from_attributes = True

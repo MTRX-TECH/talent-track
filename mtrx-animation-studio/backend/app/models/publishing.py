@@ -61,13 +61,14 @@ class PublishingQueue(Base):
     remote_container_id = Column(String(100), nullable=True) # Resumable upload session / container ID
     attempts = Column(Integer, nullable=False, default=0)
     error_log = Column(Text, nullable=True)
+    hold_reason = Column(String(500), nullable=True)
     contains_synthetic_media = Column(Boolean, nullable=False, default=True) # Mandatory AI disclosure
     made_for_kids = Column(Integer, nullable=False)                          # Explicit choice: 0 or 1, NO default!
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     __table_args__ = (
         CheckConstraint("platform IN ('youtube', 'instagram', 'manual')", name="check_pub_platform"),
-        CheckConstraint("status IN ('queued', 'publishing', 'published', 'publish_failed', 'needs_manual')", name="check_pub_status"),
+        CheckConstraint("status IN ('queued', 'publishing', 'published', 'publish_failed', 'needs_manual', 'held')", name="check_pub_status"),
         CheckConstraint("made_for_kids IN (0, 1)", name="check_made_for_kids_explicit"),
         UniqueConstraint("video_render_id", "platform", name="uq_render_platform"),
     )
@@ -126,6 +127,7 @@ class AnalyticsRecord(Base):
     """
     Genuine platform performance metrics.
     All numeric metrics are nullable and non-negative.
+    Explicit source column separates API-fetched from manual/CSV entries.
     """
     __tablename__ = "analytics_records"
 
@@ -140,6 +142,7 @@ class AnalyticsRecord(Base):
     shares = Column(Integer, nullable=True)
     avg_watch_time = Column(Float, nullable=True)
     retention_rate = Column(Float, nullable=True)
+    source = Column(String(20), nullable=False, default="manual_entry")  # 'api', 'manual_entry', 'csv_import'
     recorded_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     __table_args__ = (
@@ -148,7 +151,31 @@ class AnalyticsRecord(Base):
         CheckConstraint("likes IS NULL OR likes >= 0", name="check_likes_nonneg"),
         CheckConstraint("comments IS NULL OR comments >= 0", name="check_comments_nonneg"),
         CheckConstraint("shares IS NULL OR shares >= 0", name="check_shares_nonneg"),
+        CheckConstraint("source IN ('api', 'manual_entry', 'csv_import')", name="check_analytics_source"),
         UniqueConstraint("publishing_job_id", "recorded_at", name="uq_analytics_job_time"),
     )
 
     publishing_job = relationship("PublishingQueue", back_populates="analytics_records")
+
+
+class ChannelSnapshot(Base):
+    """
+    Channel-level audience and subscriber/follower growth tracking over time.
+    """
+    __tablename__ = "channel_snapshots"
+
+    id = Column(String(36), primary_key=True, default=gen_uuid)
+    platform = Column(String(20), nullable=False)  # 'youtube', 'instagram'
+    account_name = Column(String(100), nullable=False, default="default")
+    subscribers_or_followers = Column(Integer, nullable=False)
+    total_lifetime_views = Column(Integer, nullable=True)
+    total_lifetime_posts = Column(Integer, nullable=True)
+    source = Column(String(20), nullable=False, default="manual_entry")  # 'api', 'manual_entry', 'csv_import'
+    recorded_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        CheckConstraint("platform IN ('youtube', 'instagram')", name="check_channel_platform"),
+        CheckConstraint("subscribers_or_followers >= 0", name="check_subs_nonneg"),
+        CheckConstraint("source IN ('api', 'manual_entry', 'csv_import')", name="check_snapshot_source"),
+        UniqueConstraint("platform", "account_name", "recorded_at", name="uq_channel_snapshot_time"),
+    )

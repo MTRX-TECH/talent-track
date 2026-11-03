@@ -35,3 +35,23 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def backup_database(backup_dir: Path = Path("C:/mtrx-studio/backups")) -> Path:
+    """
+    Performs an atomic online SQLite backup to a secondary location using native backup API.
+    Safe to execute during concurrent WAL writes without locking the database.
+    """
+    import sqlite3
+    from datetime import datetime
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    target_path = backup_dir / f"studio_backup_{timestamp}.db"
+
+    src_conn = sqlite3.connect(str(SQLITE_PATH))
+    dst_conn = sqlite3.connect(str(target_path))
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+    return target_path

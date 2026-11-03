@@ -122,7 +122,7 @@ class StudioWorker:
             self.update_heartbeat(job.id)
 
             # Update job to completed
-            job_record = db.query(Job).get(job.id)
+            job_record = db.get(Job, job.id)
             if job_record:
                 job_record.status = "completed"
                 job_record.progress_pct = 100
@@ -132,7 +132,7 @@ class StudioWorker:
         except Exception as e:
             logger.error(f"Job {job.id} failed: {e}")
             db.rollback()
-            job_record = db.query(Job).get(job.id)
+            job_record = db.get(Job, job.id)
             if job_record:
                 if job_record.attempt_count < job_record.max_retries:
                     job_record.status = "retrying"

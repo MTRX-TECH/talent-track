@@ -2,7 +2,7 @@
 MTRX Animation Studio - Story & Bible Pydantic Schemas
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from datetime import datetime, date
 
@@ -15,6 +15,8 @@ class StoryBibleCreate(StoryBibleBase):
     pass
 
 class StoryBibleResponse(StoryBibleBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     story_id: str
     version: int
@@ -22,9 +24,6 @@ class StoryBibleResponse(StoryBibleBase):
     locked_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class StoryBase(BaseModel):
     title: str = Field(..., max_length=200)
@@ -39,6 +38,8 @@ class StoryCreate(StoryBase):
     bible: Optional[StoryBibleCreate] = None
 
 class StoryResponse(StoryBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     status: str
     is_archived: bool
@@ -46,20 +47,16 @@ class StoryResponse(StoryBase):
     updated_at: datetime
     bibles: List[StoryBibleResponse] = []
 
-    class Config:
-        from_attributes = True
-
 class WeeklyBatchCreate(BaseModel):
     batch_number: int
     week_start_date: date
 
 class WeeklyBatchResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     batch_number: int
     week_start_date: date
     status: str
     created_at: datetime
     stories: List[StoryResponse] = []
-
-    class Config:
-        from_attributes = True
