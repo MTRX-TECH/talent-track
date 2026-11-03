@@ -22,7 +22,7 @@ from app.models import (
     Character, CharacterExpression, VideoRender, ReviewLog
 )
 from app.services.story_service import StoryService
-from app.services.pipeline_service import PipelineService
+from app.services.pipeline_service import PipelineService, ReviewGateBlockedError
 from app.services.review_service import ReviewService
 from app.engines.image.local import LocalMockImageAdapter
 from app.engines.voice.piper import PiperVoiceAdapter
@@ -229,10 +229,13 @@ def test_tamil_review_gate_and_approval_binding(db: Session):
     assert var_ta is not None
     assert var_ta.status == "tamil_review_pending"
 
-    # Attempting to produce without approval should be blocked by the Tamil review gate
+    # Attempting to produce without approval MUST raise ReviewGateBlockedError
     pipeline_svc = PipelineService(db, image_adapter=LocalMockImageAdapter())
-    res = pipeline_svc.produce_episode_variant(var_ta.id)
-    assert res["status"] == "tamil_review_pending"
+    with pytest.raises(ReviewGateBlockedError):
+        pipeline_svc.produce_episode_variant(var_ta.id)
+
+    db.refresh(var_ta)
+    assert var_ta.status == "tamil_review_pending"
 
     # Now pass the Tamil review gate
     review_svc = ReviewService(db)
@@ -305,10 +308,36 @@ def test_image_replacement_invalidates_approval(db: Session):
     assert var_en.status == "approved"
     assert var_en.approval_render_hash is not None
 
-    # Replace scene image
+    # 1. Replace scene image -> must invalidate approval
     pipeline_svc.replace_scene_image(scenes[0].id, "C:/mtrx-studio/storage/new_bg.png")
 
     db.refresh(var_en)
     assert var_en.status == "needs_review"
     assert var_en.approved_by is None
     assert var_en.approval_render_hash is None
+
+    # Re-approve
+    review_svc.submit_review(variant_id=var_en.id, stage="render_review", reviewer="Reviewer1", decision="approved")
+    db.refresh(var_en)
+    assert var_en.status == "approved"
+
+    # 2. Update scene script -> must invalidate approval
+    pipeline_svc.update_scene_script(scenes[0].id, narration_text_en="New updated narration text.")
+    db.refresh(var_en)
+    assert var_en.status == "needs_review"
+    assert var_en.approved_by is None
+    assert var_en.approval_render_hash is None
+
+    # Re-approve
+    review_svc.submit_review(variant_id=var_en.id, stage="render_review", reviewer="Reviewer1", decision="approved")
+    db.refresh(var_en)
+    assert var_en.status == "approved"
+
+    # 3. Update character layer -> must invalidate approval
+    layers = db.query(SceneCharacterLayer).filter(SceneCharacterLayer.scene_id == scenes[0].id).all()
+    if layers:
+        pipeline_svc.update_scene_layer(layers[0].id, scale=1.2)
+        db.refresh(var_en)
+        assert var_en.status == "needs_review"
+        assert var_en.approved_by is None
+        assert var_en.approval_render_hash is None

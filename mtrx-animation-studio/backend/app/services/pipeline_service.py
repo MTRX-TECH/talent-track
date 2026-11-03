@@ -27,6 +27,11 @@ from app.services.story_service import StoryService
 logger = logging.getLogger(__name__)
 
 
+class ReviewGateBlockedError(Exception):
+    """Raised when an unapproved variant attempts asset or video production."""
+    pass
+
+
 class PipelineService:
     def __init__(
         self,
@@ -75,13 +80,14 @@ class PipelineService:
                 ReviewLog.decision == "approved",
             ).order_by(ReviewLog.created_at.desc()).first()
 
-            if not last_review and variant.status == "tamil_review_pending":
-                logger.info(f"Variant {variant.id} is waiting for explicit Tamil Review Gate approval.")
-                return {
-                    "status": "tamil_review_pending",
-                    "message": "Production paused: Explicit Tamil Review Gate approval required before asset generation.",
-                    "variant_id": variant.id,
-                }
+            if not last_review:
+                logger.warning(f"Variant {variant.id} blocked by Tamil Review Gate: no approved review log found.")
+                variant.status = "tamil_review_pending"
+                self.db.commit()
+                raise ReviewGateBlockedError(
+                    f"Tamil Review Gate Blocked: Variant {variant.id} is in 'tamil_review_pending'. "
+                    "Explicit human review approval is required before asset generation."
+                )
 
         # 2. Ensure scenes exist
         scenes = self.db.query(Scene).filter(
@@ -306,32 +312,81 @@ class PipelineService:
             "resolution": "1080x1920",
         }
 
-    def replace_scene_image(
-        self,
-        scene_id: str,
-        new_image_path: str,
-    ) -> Scene:
-        """
-        Replaces scene background plate with uploaded/new image.
-        Invalidates any downstream current renders for the episode variants.
-        """
-        scene = self.db.query(Scene).filter(Scene.id == scene_id).first()
-        if not scene:
-            raise ValueError(f"Scene {scene_id} not found")
-
-        scene.background_image_path = new_image_path
-        
-        # Invalidate approvals for all variants of this episode
+    def invalidate_episode_approvals(self, episode_id: str, reason: str = "Asset modified"):
+        """Invalidates all approvals for every variant belonging to this episode."""
         variants = self.db.query(EpisodeVariant).filter(
-            EpisodeVariant.episode_id == scene.episode_id
+            EpisodeVariant.episode_id == episode_id
         ).all()
-
         for var in variants:
             var.status = "needs_review"
             var.approved_by = None
             var.approved_at = None
             var.approval_render_hash = None
+        self.db.commit()
 
+    def replace_scene_image(
+        self,
+        scene_id: str,
+        new_image_path: str,
+    ) -> Scene:
+        """Replaces scene background plate and invalidates downstream approvals."""
+        scene = self.db.query(Scene).filter(Scene.id == scene_id).first()
+        if not scene:
+            raise ValueError(f"Scene {scene_id} not found")
+
+        scene.background_image_path = new_image_path
+        self.invalidate_episode_approvals(scene.episode_id, reason=f"Scene {scene.scene_number} background image changed")
         self.db.commit()
         self.db.refresh(scene)
         return scene
+
+    def update_scene_script(
+        self,
+        scene_id: str,
+        narration_text_ta: Optional[str] = None,
+        narration_text_en: Optional[str] = None,
+    ) -> Scene:
+        """Updates scene narration script and invalidates downstream approvals."""
+        scene = self.db.query(Scene).filter(Scene.id == scene_id).first()
+        if not scene:
+            raise ValueError(f"Scene {scene_id} not found")
+
+        if narration_text_ta is not None:
+            scene.narration_text_ta = narration_text_ta
+        if narration_text_en is not None:
+            scene.narration_text_en = narration_text_en
+
+        self.invalidate_episode_approvals(scene.episode_id, reason=f"Scene {scene.scene_number} script edited")
+        self.db.commit()
+        self.db.refresh(scene)
+        return scene
+
+    def update_scene_layer(
+        self,
+        layer_id: str,
+        expression_name: Optional[str] = None,
+        position_x: Optional[int] = None,
+        position_y: Optional[int] = None,
+        scale: Optional[float] = None,
+    ) -> SceneCharacterLayer:
+        """Updates a character compositing layer and invalidates downstream approvals."""
+        layer = self.db.query(SceneCharacterLayer).filter(SceneCharacterLayer.id == layer_id).first()
+        if not layer:
+            raise ValueError(f"SceneCharacterLayer {layer_id} not found")
+
+        if expression_name:
+            layer.expression_name = expression_name
+        if position_x is not None:
+            layer.position_x = position_x
+        if position_y is not None:
+            layer.position_y = position_y
+        if scale is not None:
+            layer.scale = scale
+
+        scene = self.db.query(Scene).filter(Scene.id == layer.scene_id).first()
+        if scene:
+            self.invalidate_episode_approvals(scene.episode_id, reason=f"Scene {scene.scene_number} character layer modified")
+
+        self.db.commit()
+        self.db.refresh(layer)
+        return layer

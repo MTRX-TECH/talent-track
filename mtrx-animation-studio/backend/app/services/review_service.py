@@ -49,6 +49,12 @@ class ReviewService:
 
         elif stage == "render_review":
             if decision == "approved":
+                if variant.degraded and not (notes and "OVERRIDE_DEGRADED" in notes.upper()):
+                    raise ValueError(
+                        f"Approval Blocked: Variant is degraded ('{variant.degraded_reason}'). "
+                        "Approval requires explicit human override with OVERRIDE_DEGRADED in review notes."
+                    )
+
                 current_render = self.db.query(VideoRender).filter(
                     VideoRender.episode_variant_id == variant.id,
                     VideoRender.superseded_at == None
