@@ -2,8 +2,10 @@
 MTRX Animation Studio - FastAPI Main Application
 """
 
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.routers import stories, characters, episodes, batches, jobs, spikes
 
@@ -30,6 +32,11 @@ app.include_router(episodes.router)
 app.include_router(batches.router)
 app.include_router(jobs.router)
 app.include_router(spikes.router)
+
+# Mount Static Storage Files
+storage_path = Path(settings.STORAGE_PATH)
+storage_path.mkdir(parents=True, exist_ok=True)
+app.mount("/storage", StaticFiles(directory=str(storage_path)), name="storage")
 
 @app.get("/api/health")
 def healthcheck():

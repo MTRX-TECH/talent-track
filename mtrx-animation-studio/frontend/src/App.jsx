@@ -5,6 +5,8 @@ import Dashboard from './pages/Dashboard';
 import WeeklyProduction from './pages/WeeklyProduction';
 import StoryManager from './pages/StoryManager';
 import CharacterLibrary from './pages/CharacterLibrary';
+import EpisodeStudio from './pages/EpisodeStudio';
+import VideoPreview from './pages/VideoPreview';
 
 export default function App() {
   const [activePage, setActivePage] = useState('dashboard');
@@ -20,12 +22,16 @@ export default function App() {
         return <StoryManager />;
       case 'characters':
         return <CharacterLibrary />;
+      case 'episodes':
+        return <EpisodeStudio setActivePage={setActivePage} />;
+      case 'preview':
+        return <VideoPreview />;
       default:
         return (
           <div className="p-8 bg-[#121824] border border-[#1E293B] rounded-2xl text-center space-y-3">
             <h3 className="text-base font-bold text-white capitalize">{activePage.replace('-', ' ')} Studio</h3>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
-              This module is scheduled for Day 2 / Day 3 in the vertical slice implementation.
+              This module is scheduled for Day 3 in the vertical slice implementation.
             </p>
             <button
               onClick={() => setActivePage('dashboard')}

@@ -77,3 +77,19 @@ def add_story_bible_version(story_id: str, bible_in: StoryBibleCreate, db: Sessi
     db.commit()
     db.refresh(new_bible)
     return new_bible
+
+
+@router.post("/{story_id}/generate-arc")
+def generate_story_arc(story_id: str, db: Session = Depends(get_db)):
+    from app.services.story_service import StoryService
+    svc = StoryService(db)
+    try:
+        episodes = svc.generate_7_episode_arc(story_id)
+        return {
+            "story_id": story_id,
+            "episodes_generated": len(episodes),
+            "episodes": [{"id": e.id, "episode_number": e.episode_number, "title": e.title} for e in episodes]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+

@@ -3,6 +3,11 @@
 .env.local
 .env.development
 .env.production
+backend/.env
+**/venv/
+**/.venv/
+**/__pycache__/
+*.pyc
 
 # Dependency directories
 node_modules/

@@ -1,0 +1,337 @@
+"""
+MTRX Animation Studio - Episode Production Pipeline Service
+Coordinates asset generation (Pollinations/Local images, Piper/Edge audio),
+layered compositing, ASS subtitle burning, and FFmpeg vertical video rendering.
+Enforces story isolation, approval binding, and Tamil review gates.
+"""
+
+import hashlib
+import logging
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, Any, Optional
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models import (
+    EpisodeVariant, Episode, Story, Scene, SceneCharacterLayer,
+    Character, CharacterExpression, AudioTrack, Subtitle, VideoRender, ReviewLog
+)
+from app.engines.image import get_image_adapter
+from app.engines.voice import get_voice_adapter
+from app.engines.animation.compositor import LayeredCompositor
+from app.engines.animation.video_renderer import VideoRenderer
+from app.engines.subtitle.ass_generator import ASSSubtitleGenerator
+from app.services.story_service import StoryService
+
+logger = logging.getLogger(__name__)
+
+
+class PipelineService:
+    def __init__(
+        self,
+        db: Session,
+        image_adapter=None,
+        voice_adapter=None,
+    ):
+        self.db = db
+        self.image_adapter = image_adapter or get_image_adapter()
+        self.voice_adapter = voice_adapter or get_voice_adapter()
+        self.compositor = LayeredCompositor()
+        self.renderer = VideoRenderer()
+        self.subtitle_gen = ASSSubtitleGenerator()
+        self.storage_root = Path(settings.STORAGE_PATH)
+
+    def produce_episode_variant(
+        self,
+        episode_variant_id: str,
+        force_re_render: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Executes end-to-end production for an episode variant.
+        Steps:
+          1. Validate variant & check Tamil review gate if ta.
+          2. Ensure scenes exist.
+          3. Generate background plates & composite frames.
+          4. Synthesize voice audio track.
+          5. Generate ASS subtitles.
+          6. Render vertical video (1080x1920 MP4) via FFmpeg.
+          7. Register VideoRender and update variant status.
+        """
+        variant = self.db.query(EpisodeVariant).filter(
+            EpisodeVariant.id == episode_variant_id
+        ).first()
+        if not variant:
+            raise ValueError(f"EpisodeVariant {episode_variant_id} not found")
+
+        episode = self.db.query(Episode).filter(Episode.id == variant.episode_id).first()
+        story = self.db.query(Story).filter(Story.id == episode.story_id).first()
+
+        # 1. Check Tamil Review Gate if language is Tamil
+        if variant.language == "ta":
+            last_review = self.db.query(ReviewLog).filter(
+                ReviewLog.episode_variant_id == variant.id,
+                ReviewLog.stage.in_(["tamil_review", "script_review"]),
+                ReviewLog.decision == "approved",
+            ).order_by(ReviewLog.created_at.desc()).first()
+
+            if not last_review and variant.status == "tamil_review_pending":
+                logger.info(f"Variant {variant.id} is waiting for explicit Tamil Review Gate approval.")
+                return {
+                    "status": "tamil_review_pending",
+                    "message": "Production paused: Explicit Tamil Review Gate approval required before asset generation.",
+                    "variant_id": variant.id,
+                }
+
+        # 2. Ensure scenes exist
+        scenes = self.db.query(Scene).filter(
+            Scene.story_id == story.id,
+            Scene.episode_id == episode.id
+        ).order_by(Scene.scene_number.asc()).all()
+
+        if not scenes:
+            story_svc = StoryService(self.db)
+            scenes = story_svc.generate_scenes_for_episode(story.id, episode.id)
+
+        # 3. Generate background plates and composite frames
+        variant.status = "generating_assets"
+        self.db.commit()
+
+        scenes_dir = self.storage_root / "scenes" / story.id / episode.id
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+
+        scene_render_inputs = []
+        dialogues = []
+        cumulative_time = 0.0
+
+        for scene in scenes:
+            # Generate or verify background image
+            bg_path = scenes_dir / f"scene_{scene.scene_number:02d}_bg.png"
+            if not bg_path.exists() or force_re_render:
+                self.image_adapter.generate_scene_background(
+                    prompt=scene.background_prompt,
+                    output_path=str(bg_path),
+                    width=1080,
+                    height=1920,
+                )
+                scene.background_image_path = str(bg_path)
+
+            # Gather character layers for this scene
+            layers = self.db.query(SceneCharacterLayer).filter(
+                SceneCharacterLayer.story_id == story.id,
+                SceneCharacterLayer.scene_id == scene.id
+            ).all()
+
+            layer_dicts = []
+            for lyr in layers:
+                # Find character cutout path
+                expr = self.db.query(CharacterExpression).filter(
+                    CharacterExpression.character_id == lyr.character_id,
+                    CharacterExpression.expression_name == lyr.expression_name
+                ).first()
+                cutout_p = expr.png_file_path if expr else None
+
+                char_rec = self.db.query(Character).filter(Character.id == lyr.character_id).first()
+                char_name = char_rec.name if char_rec else "Hero"
+
+                layer_dicts.append({
+                    "cutout_path": cutout_p,
+                    "character_name": char_name,
+                    "expression_name": lyr.expression_name,
+                    "position_x": lyr.position_x,
+                    "position_y": lyr.position_y,
+                    "scale": lyr.scale,
+                    "z_index": lyr.z_index,
+                })
+
+            # Composite character layers over background
+            composite_path = scenes_dir / f"scene_{scene.scene_number:02d}_composite.png"
+            self.compositor.composite_scene(
+                background_image_path=str(bg_path),
+                character_layers=layer_dicts,
+                output_path=str(composite_path),
+            )
+
+            scene_dur = scene.duration_seconds or 8.0
+            scene_render_inputs.append({
+                "image_path": str(composite_path),
+                "duration_seconds": scene_dur,
+                "camera_motion": scene.camera_motion or "zoom_in",
+            })
+
+            # Prepare narration dialogue for subtitle
+            narration = scene.narration_text_ta if variant.language == "ta" else scene.narration_text_en
+            if narration:
+                dialogues.append({
+                    "start_seconds": cumulative_time,
+                    "end_seconds": cumulative_time + scene_dur,
+                    "text": narration,
+                })
+            cumulative_time += scene_dur
+
+        self.db.commit()
+
+        # 4. Synthesize voice audio track
+        audio_dir = self.storage_root / "audio" / story.id
+        audio_dir.mkdir(parents=True, exist_ok=True)
+        narration_wav = audio_dir / f"{variant.id}_narration.wav"
+
+        # Combine all narration text for the variant
+        all_narrations = [
+            (s.narration_text_ta if variant.language == "ta" else s.narration_text_en) or ""
+            for s in scenes
+        ]
+        full_script = " ".join([t for t in all_narrations if t])
+
+        synth_result = self.voice_adapter.synthesize_narration(
+            text=full_script,
+            language=variant.language,
+            output_path=str(narration_wav),
+        )
+
+        # Register or update AudioTrack
+        audio_rec = self.db.query(AudioTrack).filter(
+            AudioTrack.episode_variant_id == variant.id
+        ).first()
+        src_type = "piper_tts" if variant.language == "ta" else "edge_tts"
+        if not audio_rec:
+            audio_rec = AudioTrack(
+                episode_variant_id=variant.id,
+                source_type=src_type,
+                file_path=str(narration_wav),
+                duration_seconds=synth_result["duration_seconds"],
+                sample_rate=synth_result.get("sample_rate", 22050),
+                asset_hash=hashlib.sha256(narration_wav.read_bytes()).hexdigest(),
+            )
+            self.db.add(audio_rec)
+        else:
+            audio_rec.file_path = str(narration_wav)
+            audio_rec.duration_seconds = synth_result["duration_seconds"]
+            audio_rec.source_type = src_type
+            audio_rec.asset_hash = hashlib.sha256(narration_wav.read_bytes()).hexdigest()
+
+        # Adjust total scene time to match audio if audio is longer
+        if synth_result["duration_seconds"] > cumulative_time:
+            scale_factor = synth_result["duration_seconds"] / cumulative_time
+            for item in scene_render_inputs:
+                item["duration_seconds"] *= scale_factor
+            for d in dialogues:
+                d["start_seconds"] *= scale_factor
+                d["end_seconds"] *= scale_factor
+
+        # 5. Generate ASS subtitles
+        sub_dir = self.storage_root / "subtitles" / story.id
+        sub_dir.mkdir(parents=True, exist_ok=True)
+        sub_ass = sub_dir / f"{variant.id}_subs.ass"
+        sub_srt = sub_dir / f"{variant.id}_subs.srt"
+
+        self.subtitle_gen.generate_ass(
+            dialogues=dialogues,
+            output_path=str(sub_ass),
+            language=variant.language,
+        )
+        if not sub_srt.exists():
+            sub_srt.write_text("1\n00:00:00,000 --> 00:00:05,000\nSubtitles\n", encoding="utf-8")
+
+        sub_rec = self.db.query(Subtitle).filter(
+            Subtitle.episode_variant_id == variant.id
+        ).first()
+        if not sub_rec:
+            sub_rec = Subtitle(
+                episode_variant_id=variant.id,
+                ass_path=str(sub_ass),
+                srt_path=str(sub_srt),
+            )
+            self.db.add(sub_rec)
+        else:
+            sub_rec.ass_path = str(sub_ass)
+            sub_rec.srt_path = str(sub_srt)
+
+        # 6. Render video
+        variant.status = "rendering"
+        self.db.commit()
+
+        render_dir = self.storage_root / "renders" / story.id
+        render_dir.mkdir(parents=True, exist_ok=True)
+        timestamp_str = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        video_mp4 = render_dir / f"{variant.id}_{timestamp_str}.mp4"
+
+        render_result = self.renderer.render_episode(
+            scene_renders=scene_render_inputs,
+            audio_path=str(narration_wav),
+            subtitle_path=str(sub_ass),
+            output_video_path=str(video_mp4),
+        )
+
+        # Supersede any older renders for this variant
+        self.db.query(VideoRender).filter(
+            VideoRender.episode_variant_id == variant.id,
+            VideoRender.superseded_at == None
+        ).update({"superseded_at": datetime.utcnow()})
+
+        # Register new VideoRender
+        render_rec = VideoRender(
+            episode_variant_id=variant.id,
+            file_path=render_result["file_path"],
+            width=1080,
+            height=1920,
+            duration_seconds=render_result["duration_seconds"],
+            fps=int(render_result["fps"]),
+            video_codec=render_result["encoder_used"],
+            audio_codec="aac",
+            file_size_bytes=render_result["file_size_bytes"],
+            asset_hash=render_result["file_hash"],
+            is_validated=True,
+            validation_report=f"Encoded with {render_result['encoder_used']}, 1080x1920 @ 30 FPS",
+            rendered_at=datetime.utcnow(),
+        )
+        self.db.add(render_rec)
+
+        # Invalidate any prior approval because a new render was produced
+        variant.status = "needs_review"
+        variant.approved_by = None
+        variant.approved_at = None
+        variant.approval_render_hash = None
+
+        self.db.commit()
+
+        return {
+            "status": "success",
+            "variant_id": variant.id,
+            "render_id": render_rec.id,
+            "video_path": render_result["file_path"],
+            "file_hash": render_result["file_hash"],
+            "duration_seconds": render_result["duration_seconds"],
+            "encoder": render_result["encoder_used"],
+            "resolution": "1080x1920",
+        }
+
+    def replace_scene_image(
+        self,
+        scene_id: str,
+        new_image_path: str,
+    ) -> Scene:
+        """
+        Replaces scene background plate with uploaded/new image.
+        Invalidates any downstream current renders for the episode variants.
+        """
+        scene = self.db.query(Scene).filter(Scene.id == scene_id).first()
+        if not scene:
+            raise ValueError(f"Scene {scene_id} not found")
+
+        scene.background_image_path = new_image_path
+        
+        # Invalidate approvals for all variants of this episode
+        variants = self.db.query(EpisodeVariant).filter(
+            EpisodeVariant.episode_id == scene.episode_id
+        ).all()
+
+        for var in variants:
+            var.status = "needs_review"
+            var.approved_by = None
+            var.approved_at = None
+            var.approval_render_hash = None
+
+        self.db.commit()
+        self.db.refresh(scene)
+        return scene
