@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+backend/venv/
+backend/.pytest_cache/
+backend/studio.db*
+backend/test_fresh.db*
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Storage & Temp
+storage/temp/
+storage/models/piper/*.onnx
+storage/renders/
+storage/audio/
+storage/subtitles/
+storage/scenes/
+
+# Environment secrets
+.env
+backend/.env
