@@ -157,8 +157,10 @@ class VideoRenderer:
                         "-vf", f"{vf_arg},format=yuv420p",
                         "-c:v", "libx264",
                         "-preset", "fast",
-                        "-crf", "22",
+                        "-crf", "20",
+                        "-profile:v", "high",
                         "-pix_fmt", "yuv420p",
+                        "-movflags", "+faststart",
                     ])
 
                 cmd.extend([

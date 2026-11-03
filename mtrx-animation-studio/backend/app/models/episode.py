@@ -143,6 +143,7 @@ class ContinuityLedger(Base):
 class ReviewLog(Base):
     """
     Explicit, auditable record for every human review decision (Tamil gate, English review, Render review).
+    Stores script_hash to invalidate review upon script edits, and explicit degraded override audit trail.
     """
     __tablename__ = "review_log"
 
@@ -152,6 +153,9 @@ class ReviewLog(Base):
     reviewer = Column(String(100), nullable=False)
     decision = Column(String(20), nullable=False)  # 'approved', 'rejected', 'changes_requested'
     notes = Column(Text, nullable=True)
+    script_hash = Column(String(64), nullable=True)
+    degraded_override = Column(Boolean, nullable=False, default=False)
+    override_reason = Column(String(500), nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     __table_args__ = (

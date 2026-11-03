@@ -134,6 +134,8 @@ def submit_variant_review(variant_id: str, review_in: ReviewCreate, db: Session 
             reviewer=review_in.reviewer,
             decision=review_in.decision,
             notes=review_in.notes,
+            degraded_override=review_in.degraded_override,
+            override_reason=review_in.override_reason,
         )
         # Fetch the newly created ReviewLog entry
         from app.models.episode import ReviewLog

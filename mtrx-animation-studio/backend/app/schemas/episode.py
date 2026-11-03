@@ -50,6 +50,8 @@ class ReviewCreate(BaseModel):
     reviewer: str = Field(..., max_length=100)
     decision: str = Field(..., description="approved, rejected, or changes_requested")
     notes: Optional[str] = None
+    degraded_override: bool = Field(False, description="Explicit human override when approving a degraded variant")
+    override_reason: Optional[str] = Field(None, max_length=500, description="Reason for overriding degraded status")
 
 
 class ReviewResponse(BaseModel):
@@ -61,6 +63,9 @@ class ReviewResponse(BaseModel):
     reviewer: str
     decision: str
     notes: Optional[str] = None
+    script_hash: Optional[str] = None
+    degraded_override: bool = False
+    override_reason: Optional[str] = None
     created_at: datetime
 
 

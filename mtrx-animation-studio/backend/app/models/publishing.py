@@ -102,10 +102,13 @@ class PublishAuditLog(Base):
 class OAuthToken(Base):
     """
     Encrypted Local Token Vault for third-party platforms.
+    Supports multi-account and per-language channel publishing (e.g., separate Tamil & English channels).
     """
     __tablename__ = "oauth_tokens"
 
-    platform = Column(String(20), primary_key=True)  # 'youtube' or 'instagram'
+    id = Column(String(36), primary_key=True, default=gen_uuid)
+    platform = Column(String(20), nullable=False)  # 'youtube' or 'instagram'
+    account_name = Column(String(100), nullable=False, default="default")
     account_id = Column(String(100), nullable=False)
     access_token = Column(Text, nullable=False)       # Encrypted via machine-bound vault
     refresh_token = Column(Text, nullable=False)      # Encrypted via machine-bound vault
@@ -116,6 +119,7 @@ class OAuthToken(Base):
 
     __table_args__ = (
         CheckConstraint("platform IN ('youtube', 'instagram')", name="check_token_platform"),
+        UniqueConstraint("platform", "account_name", name="uq_platform_account"),
     )
 
 class AnalyticsRecord(Base):

@@ -7,6 +7,8 @@ import StoryManager from './pages/StoryManager';
 import CharacterLibrary from './pages/CharacterLibrary';
 import EpisodeStudio from './pages/EpisodeStudio';
 import VideoPreview from './pages/VideoPreview';
+import PublishingQueue from './pages/PublishingQueue';
+import Analytics from './pages/Analytics';
 
 export default function App() {
   const [activePage, setActivePage] = useState('dashboard');
@@ -26,6 +28,10 @@ export default function App() {
         return <EpisodeStudio setActivePage={setActivePage} />;
       case 'preview':
         return <VideoPreview />;
+      case 'publishing':
+        return <PublishingQueue />;
+      case 'analytics':
+        return <Analytics />;
       default:
         return (
           <div className="p-8 bg-[#121824] border border-[#1E293B] rounded-2xl text-center space-y-3">

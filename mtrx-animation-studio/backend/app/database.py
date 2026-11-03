@@ -3,9 +3,12 @@ MTRX Animation Studio - Database Engine & Connection
 Configures SQLite with WAL, foreign keys, and 15s busy timeout.
 """
 
+from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
+
+SQLITE_PATH = Path("C:/mtrx-studio/db/studio.db")
 
 engine = create_engine(
     settings.DATABASE_URL,

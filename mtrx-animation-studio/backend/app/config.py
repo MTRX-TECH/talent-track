@@ -35,11 +35,11 @@ class Settings(BaseSettings):
     POLLINATIONS_API_KEY: Optional[str] = None
     POLLINATIONS_RATE_LIMIT_SECONDS: int = 15  # Token bucket spacing for free tier
 
-    # Voice Engine
+    # Voice Engine (CC-BY-4.0 Rasa Voices)
     DEFAULT_VOICE_PROVIDER: str = "piper"
-    PIPER_MODEL_PATH: str = "C:/mtrx-studio/storage/models/piper/ta_IN-roja-medium.onnx"
-    PIPER_CONFIG_PATH: str = "C:/mtrx-studio/storage/models/piper/ta_IN-roja-medium.onnx.json"
-    TAMIL_VOICE: str = "ta-IN-roja-medium"
+    PIPER_MODEL_PATH: str = "C:/mtrx-studio/storage/models/piper/ta_IN-rasa_female-medium.onnx"
+    PIPER_CONFIG_PATH: str = "C:/mtrx-studio/storage/models/piper/ta_IN-rasa_female-medium.onnx.json"
+    TAMIL_VOICE: str = "ta-IN-rasa_female-medium"
     ENGLISH_VOICE: str = "en-US-ChristopherNeural"
 
     # Publishing Spikes & Platforms (Unconfigured -> Manual Publish Pack is primary)
@@ -52,9 +52,9 @@ class Settings(BaseSettings):
     INSTAGRAM_ACCESS_TOKEN: Optional[str] = None
     INSTAGRAM_BUSINESS_ACCOUNT_ID: Optional[str] = None
 
-    # Video Render Default: h264_qsv hardware acceleration (3.50x real-time) with libx264 fast fallback (3.33x)
-    DEFAULT_VIDEO_ENCODER: str = "h264_qsv"
-    FALLBACK_VIDEO_ENCODER: str = "libx264"
+    # Video Render Default: libx264 (CRF 20, fast, yuv420p, high profile, +faststart, 3.99x real-time) with h264_qsv as optional/fallback
+    DEFAULT_VIDEO_ENCODER: str = "libx264"
+    FALLBACK_VIDEO_ENCODER: str = "h264_qsv"
 
     # FFmpeg Binaries (Auto-detected Gyan Winget paths)
     FFMPEG_BINARY_PATH: str = r"C:\Users\maran\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin\ffmpeg.exe"

@@ -72,24 +72,7 @@ class PipelineService:
         episode = self.db.query(Episode).filter(Episode.id == variant.episode_id).first()
         story = self.db.query(Story).filter(Story.id == episode.story_id).first()
 
-        # 1. Check Tamil Review Gate if language is Tamil
-        if variant.language == "ta":
-            last_review = self.db.query(ReviewLog).filter(
-                ReviewLog.episode_variant_id == variant.id,
-                ReviewLog.stage.in_(["tamil_review", "script_review"]),
-                ReviewLog.decision == "approved",
-            ).order_by(ReviewLog.created_at.desc()).first()
-
-            if not last_review:
-                logger.warning(f"Variant {variant.id} blocked by Tamil Review Gate: no approved review log found.")
-                variant.status = "tamil_review_pending"
-                self.db.commit()
-                raise ReviewGateBlockedError(
-                    f"Tamil Review Gate Blocked: Variant {variant.id} is in 'tamil_review_pending'. "
-                    "Explicit human review approval is required before asset generation."
-                )
-
-        # 2. Ensure scenes exist
+        # 1. Ensure scenes exist so scripts and narration are available
         scenes = self.db.query(Scene).filter(
             Scene.story_id == story.id,
             Scene.episode_id == episode.id
@@ -98,6 +81,41 @@ class PipelineService:
         if not scenes:
             story_svc = StoryService(self.db)
             scenes = story_svc.generate_scenes_for_episode(story.id, episode.id)
+
+        # 2. Check Tamil Review Gate if language is Tamil
+        if variant.language == "ta":
+            current_script_hash = self.get_variant_script_hash(variant)
+            latest_review = self.db.query(ReviewLog).filter(
+                ReviewLog.episode_variant_id == variant.id,
+                ReviewLog.stage == "tamil_review",
+            ).order_by(ReviewLog.created_at.desc()).first()
+
+            if not latest_review:
+                logger.warning(f"Variant {variant.id} blocked by Tamil Review Gate: no review found for stage 'tamil_review'.")
+                variant.status = "tamil_review_pending"
+                self.db.commit()
+                raise ReviewGateBlockedError(
+                    f"Tamil Review Gate Blocked: Variant {variant.id} has no approved review for stage 'tamil_review'. "
+                    "Explicit human review approval for 'tamil_review' stage is required before asset generation."
+                )
+
+            if latest_review.decision != "approved":
+                logger.warning(f"Variant {variant.id} blocked by Tamil Review Gate: latest decision is '{latest_review.decision}'.")
+                variant.status = "script_needs_review" if latest_review.decision == "rejected" else "tamil_review_pending"
+                self.db.commit()
+                raise ReviewGateBlockedError(
+                    f"Tamil Review Gate Blocked: Latest review decision is '{latest_review.decision}'. "
+                    "Explicit human 'approved' decision required."
+                )
+
+            if latest_review.script_hash and latest_review.script_hash != current_script_hash:
+                logger.warning(f"Variant {variant.id} blocked by Tamil Review Gate: script was edited after review.")
+                variant.status = "tamil_review_pending"
+                self.db.commit()
+                raise ReviewGateBlockedError(
+                    f"Tamil Review Gate Blocked: Tamil script was modified after review approval "
+                    f"(approved: {latest_review.script_hash[:8]}, current: {current_script_hash[:8]}). Re-review required."
+                )
 
         # 3. Generate background plates and composite frames
         variant.status = "generating_assets"
@@ -312,8 +330,32 @@ class PipelineService:
             "resolution": "1080x1920",
         }
 
-    def invalidate_episode_approvals(self, episode_id: str, reason: str = "Asset modified"):
-        """Invalidates all approvals for every variant belonging to this episode."""
+    def get_variant_script_hash(self, variant: EpisodeVariant) -> str:
+        """Calculates SHA-256 hash of all narration text for the variant's language."""
+        scenes = self.db.query(Scene).filter(
+            Scene.episode_id == variant.episode_id
+        ).order_by(Scene.scene_number.asc()).all()
+        all_narrations = [
+            (s.narration_text_ta if variant.language == "ta" else s.narration_text_en) or ""
+            for s in scenes
+        ]
+        full_script = " ".join([t for t in all_narrations if t])
+        return hashlib.sha256(full_script.encode("utf-8")).hexdigest()
+
+    def invalidate_variant_approval(self, variant_id: str, reason: str = "Language asset modified"):
+        """Invalidates approval only for this specific language variant (language-scoped invalidation)."""
+        variant = self.db.query(EpisodeVariant).filter(
+            EpisodeVariant.id == variant_id
+        ).first()
+        if variant:
+            variant.status = "needs_review"
+            variant.approved_by = None
+            variant.approved_at = None
+            variant.approval_render_hash = None
+            self.db.commit()
+
+    def invalidate_episode_approvals(self, episode_id: str, reason: str = "Visual asset modified"):
+        """Invalidates approvals for ALL language variants of this episode (visual changes invalidate both)."""
         variants = self.db.query(EpisodeVariant).filter(
             EpisodeVariant.episode_id == episode_id
         ).all()
@@ -329,7 +371,7 @@ class PipelineService:
         scene_id: str,
         new_image_path: str,
     ) -> Scene:
-        """Replaces scene background plate and invalidates downstream approvals."""
+        """Replaces scene background plate and invalidates downstream approvals for both language variants."""
         scene = self.db.query(Scene).filter(Scene.id == scene_id).first()
         if not scene:
             raise ValueError(f"Scene {scene_id} not found")
@@ -346,20 +388,134 @@ class PipelineService:
         narration_text_ta: Optional[str] = None,
         narration_text_en: Optional[str] = None,
     ) -> Scene:
-        """Updates scene narration script and invalidates downstream approvals."""
+        """Updates scene narration script and invalidates ONLY the affected language variant approval."""
         scene = self.db.query(Scene).filter(Scene.id == scene_id).first()
         if not scene:
             raise ValueError(f"Scene {scene_id} not found")
 
-        if narration_text_ta is not None:
-            scene.narration_text_ta = narration_text_ta
-        if narration_text_en is not None:
-            scene.narration_text_en = narration_text_en
+        ta_changed = False
+        en_changed = False
 
-        self.invalidate_episode_approvals(scene.episode_id, reason=f"Scene {scene.scene_number} script edited")
+        if narration_text_ta is not None and narration_text_ta != scene.narration_text_ta:
+            scene.narration_text_ta = narration_text_ta
+            ta_changed = True
+        if narration_text_en is not None and narration_text_en != scene.narration_text_en:
+            scene.narration_text_en = narration_text_en
+            en_changed = True
+
+        variants = self.db.query(EpisodeVariant).filter(
+            EpisodeVariant.episode_id == scene.episode_id
+        ).all()
+        for v in variants:
+            if v.language == "ta" and ta_changed:
+                self.invalidate_variant_approval(v.id, reason=f"Scene {scene.scene_number} Tamil script edited")
+            elif v.language == "en" and en_changed:
+                self.invalidate_variant_approval(v.id, reason=f"Scene {scene.scene_number} English script edited")
+
         self.db.commit()
         self.db.refresh(scene)
         return scene
+
+    def replace_audio_track(
+        self,
+        variant_id: str,
+        new_audio_path: str,
+        duration_seconds: float,
+        source_type: str = "imported_audio",
+    ) -> AudioTrack:
+        """Replaces voice track for a variant and invalidates only that variant's approval."""
+        variant = self.db.query(EpisodeVariant).filter(EpisodeVariant.id == variant_id).first()
+        if not variant:
+            raise ValueError(f"EpisodeVariant {variant_id} not found")
+
+        audio_rec = self.db.query(AudioTrack).filter(
+            AudioTrack.episode_variant_id == variant_id
+        ).first()
+        p = Path(new_audio_path)
+        asset_hash = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else "hash_imported"
+
+        if not audio_rec:
+            audio_rec = AudioTrack(
+                episode_variant_id=variant_id,
+                source_type=source_type,
+                file_path=new_audio_path,
+                duration_seconds=duration_seconds,
+                sample_rate=22050,
+                asset_hash=asset_hash,
+            )
+            self.db.add(audio_rec)
+        else:
+            audio_rec.file_path = new_audio_path
+            audio_rec.duration_seconds = duration_seconds
+            audio_rec.source_type = source_type
+            audio_rec.asset_hash = asset_hash
+
+        self.invalidate_variant_approval(variant_id, reason="Audio track replaced")
+        self.db.commit()
+        self.db.refresh(audio_rec)
+        return audio_rec
+
+    def update_subtitles(
+        self,
+        variant_id: str,
+        ass_path: str,
+        srt_path: Optional[str] = None,
+    ) -> Subtitle:
+        """Updates subtitles for a variant and invalidates only that variant's approval."""
+        variant = self.db.query(EpisodeVariant).filter(EpisodeVariant.id == variant_id).first()
+        if not variant:
+            raise ValueError(f"EpisodeVariant {variant_id} not found")
+
+        sub_rec = self.db.query(Subtitle).filter(
+            Subtitle.episode_variant_id == variant_id
+        ).first()
+        if not sub_rec:
+            sub_rec = Subtitle(
+                episode_variant_id=variant_id,
+                ass_path=ass_path,
+                srt_path=srt_path or ass_path,
+            )
+            self.db.add(sub_rec)
+        else:
+            sub_rec.ass_path = ass_path
+            if srt_path:
+                sub_rec.srt_path = srt_path
+
+        self.invalidate_variant_approval(variant_id, reason="Subtitles updated")
+        self.db.commit()
+        self.db.refresh(sub_rec)
+        return sub_rec
+
+    def replace_expression_png(
+        self,
+        character_id: str,
+        expression_name: str,
+        new_png_path: str,
+    ) -> CharacterExpression:
+        """Updates character expression PNG and invalidates all episode renders featuring this character (visual change)."""
+        expr = self.db.query(CharacterExpression).filter(
+            CharacterExpression.character_id == character_id,
+            CharacterExpression.expression_name == expression_name
+        ).first()
+        if not expr:
+            raise ValueError(f"Expression {expression_name} for character {character_id} not found")
+
+        expr.png_file_path = new_png_path
+
+        layers = self.db.query(SceneCharacterLayer).filter(
+            SceneCharacterLayer.character_id == character_id,
+            SceneCharacterLayer.expression_name == expression_name
+        ).all()
+        invalidated_episodes = set()
+        for layer in layers:
+            scene = self.db.query(Scene).filter(Scene.id == layer.scene_id).first()
+            if scene and scene.episode_id not in invalidated_episodes:
+                self.invalidate_episode_approvals(scene.episode_id, reason=f"Expression {expression_name} PNG replaced")
+                invalidated_episodes.add(scene.episode_id)
+
+        self.db.commit()
+        self.db.refresh(expr)
+        return expr
 
     def update_scene_layer(
         self,
@@ -369,7 +525,7 @@ class PipelineService:
         position_y: Optional[int] = None,
         scale: Optional[float] = None,
     ) -> SceneCharacterLayer:
-        """Updates a character compositing layer and invalidates downstream approvals."""
+        """Updates a character compositing layer and invalidates downstream approvals for both language variants."""
         layer = self.db.query(SceneCharacterLayer).filter(SceneCharacterLayer.id == layer_id).first()
         if not layer:
             raise ValueError(f"SceneCharacterLayer {layer_id} not found")

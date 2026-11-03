@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.config import settings
-from app.routers import stories, characters, episodes, batches, jobs, spikes
+from app.routers import stories, characters, episodes, batches, jobs, spikes, publishing
 
 app = FastAPI(
     title="MTRX Animation Studio API",
@@ -32,6 +32,7 @@ app.include_router(episodes.router)
 app.include_router(batches.router)
 app.include_router(jobs.router)
 app.include_router(spikes.router)
+app.include_router(publishing.router)
 
 # Mount Static Storage Files
 storage_path = Path(settings.STORAGE_PATH)
