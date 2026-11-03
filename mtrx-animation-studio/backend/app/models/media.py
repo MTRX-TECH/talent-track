@@ -1,6 +1,6 @@
 """
 MTRX Animation Studio - Media Asset Models
-Tracks Audio Tracks, Subtitle Files, and Rendered Video outputs with SHA256 asset hashing.
+Tracks Audio Tracks, Subtitle Files, and Rendered Video outputs with SHA256 asset hashing and supersession marks.
 """
 
 import uuid
@@ -62,6 +62,7 @@ class VideoRender(Base):
     asset_hash = Column(String(64), nullable=False)  # SHA256 of final MP4
     is_validated = Column(Boolean, nullable=False, default=False)
     validation_report = Column(Text, nullable=True)  # ffprobe validation log
+    superseded_at = Column(DateTime, nullable=True)  # Set when a newer render of the same variant is produced
     rendered_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     variant = relationship("EpisodeVariant", back_populates="video_renders")

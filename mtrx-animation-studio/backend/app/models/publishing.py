@@ -1,6 +1,6 @@
 """
 MTRX Animation Studio - Publishing, Audit & Analytics Models
-Enforces per-platform queue isolation, explicit COPPA made_for_kids choices, and audit logs.
+Enforces per-platform queue isolation, explicit metadata store, and audit logging.
 """
 
 import uuid
@@ -13,6 +13,35 @@ from app.database import Base
 
 def gen_uuid() -> str:
     return str(uuid.uuid4())
+
+class PublishMetadata(Base):
+    """
+    Dedicated store for platform-specific titles, descriptions, hashtags, captions, and privacy status.
+    Keyed by (episode_variant_id, platform).
+    """
+    __tablename__ = "publish_metadata"
+
+    id = Column(String(36), primary_key=True, default=gen_uuid)
+    episode_variant_id = Column(String(36), ForeignKey("episode_variants.id", ondelete="RESTRICT"), nullable=False)
+    platform = Column(String(20), nullable=False)  # 'youtube', 'instagram', 'manual'
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=False)
+    tags = Column(Text, nullable=True)             # Comma-separated tags
+    caption = Column(Text, nullable=True)          # Instagram Reels caption
+    privacy_status = Column(String(20), nullable=False, default="private")
+    language = Column(String(5), nullable=False)   # 'ta' or 'en'
+    scheduled_time = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        CheckConstraint("platform IN ('youtube', 'instagram', 'manual')", name="check_meta_platform"),
+        CheckConstraint("privacy_status IN ('public', 'unlisted', 'private')", name="check_meta_privacy"),
+        CheckConstraint("language IN ('ta', 'en')", name="check_meta_language"),
+        UniqueConstraint("episode_variant_id", "platform", name="uq_variant_platform_meta"),
+    )
+
+    variant = relationship("EpisodeVariant", back_populates="publish_metadata")
 
 class PublishingQueue(Base):
     """
@@ -51,6 +80,7 @@ class PublishingQueue(Base):
 class PublishAuditLog(Base):
     """
     Append-only compliance audit trail for every distribution and scheduling event.
+    Protected by SQLite BEFORE UPDATE and BEFORE DELETE triggers.
     """
     __tablename__ = "publish_audit_log"
 
@@ -91,7 +121,7 @@ class OAuthToken(Base):
 class AnalyticsRecord(Base):
     """
     Genuine platform performance metrics.
-    All numeric metrics are nullable (NULL means unavailable/not reported, never fake 0).
+    All numeric metrics are nullable and non-negative.
     """
     __tablename__ = "analytics_records"
 
@@ -107,5 +137,14 @@ class AnalyticsRecord(Base):
     avg_watch_time = Column(Float, nullable=True)
     retention_rate = Column(Float, nullable=True)
     recorded_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        CheckConstraint("views IS NULL OR views >= 0", name="check_views_nonneg"),
+        CheckConstraint("reach IS NULL OR reach >= 0", name="check_reach_nonneg"),
+        CheckConstraint("likes IS NULL OR likes >= 0", name="check_likes_nonneg"),
+        CheckConstraint("comments IS NULL OR comments >= 0", name="check_comments_nonneg"),
+        CheckConstraint("shares IS NULL OR shares >= 0", name="check_shares_nonneg"),
+        UniqueConstraint("publishing_job_id", "recorded_at", name="uq_analytics_job_time"),
+    )
 
     publishing_job = relationship("PublishingQueue", back_populates="analytics_records")

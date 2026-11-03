@@ -6,7 +6,7 @@ Supports crash recovery, worker leases, heartbeats, and idempotent task executio
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, Integer, Float, Boolean, DateTime, Text, ForeignKey, CheckConstraint, Index
+    Column, String, Integer, Float, Boolean, DateTime, Text, ForeignKey, CheckConstraint, Index, text
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -44,6 +44,12 @@ class Job(Base):
         CheckConstraint("status IN ('queued', 'running', 'completed', 'failed', 'retrying', 'cancelled')", name="check_job_status"),
         Index("idx_jobs_claim", "status", "job_type"),
         Index("idx_jobs_hash", "input_hash"),
+        Index(
+            "uq_jobs_active",
+            "job_type", "entity_id", "input_hash",
+            unique=True,
+            sqlite_where=text("status IN ('queued', 'running', 'retrying')")
+        ),
     )
 
     provider_runs = relationship("ProviderRun", back_populates="job")

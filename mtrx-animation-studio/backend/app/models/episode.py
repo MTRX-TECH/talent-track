@@ -1,12 +1,13 @@
 """
-MTRX Animation Studio - Episode, Language Variant & Continuity Models
-Implements Episode Variants (per-language status & render-bound approval) and Plot Threads.
+MTRX Animation Studio - Episode, Language Variant, Plot Thread & Review Models
+Enforces composite story isolation on plot threads & continuity ledgers, and strict approval binding checks.
 """
 
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, Integer, Boolean, DateTime, Text, ForeignKey, UniqueConstraint, CheckConstraint
+    Column, String, Integer, Boolean, DateTime, Text, ForeignKey,
+    ForeignKeyConstraint, UniqueConstraint, CheckConstraint
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -30,6 +31,7 @@ class Episode(Base):
     __table_args__ = (
         CheckConstraint("episode_number >= 1 AND episode_number <= 7", name="check_ep_number"),
         UniqueConstraint("story_id", "episode_number", name="uq_story_episode"),
+        UniqueConstraint("story_id", "id", name="uq_episodes_story_id"),
     )
 
     story = relationship("Story", back_populates="episodes")
@@ -64,6 +66,10 @@ class EpisodeVariant(Base):
             "'generating_assets', 'compositing', 'rendering', 'render_failed', 'needs_review', 'approved')",
             name="check_variant_status"
         ),
+        CheckConstraint(
+            "status <> 'approved' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL AND approval_render_hash IS NOT NULL)",
+            name="check_approval_binding"
+        ),
         UniqueConstraint("episode_id", "language", name="uq_ep_variant_lang"),
     )
 
@@ -72,10 +78,13 @@ class EpisodeVariant(Base):
     subtitles = relationship("Subtitle", back_populates="variant", uselist=False)
     video_renders = relationship("VideoRender", back_populates="variant")
     publishing_jobs = relationship("PublishingQueue", back_populates="variant")
+    review_logs = relationship("ReviewLog", back_populates="variant")
+    publish_metadata = relationship("PublishMetadata", back_populates="variant")
 
 class PlotThread(Base):
     """
-    Relational narrative thread tracking: Enables unambiguous SQL audit of finale resolution.
+    Relational narrative thread tracking: Composite foreign key enforces that both opened_in
+    and resolved_in episodes belong to the exact same story_id.
     """
     __tablename__ = "plot_threads"
 
@@ -83,29 +92,71 @@ class PlotThread(Base):
     story_id = Column(String(36), ForeignKey("stories.id", ondelete="RESTRICT"), nullable=False)
     title = Column(String(200), nullable=False)
     description = Column(String(1000), nullable=False)
-    opened_in_episode_id = Column(String(36), ForeignKey("episodes.id", ondelete="RESTRICT"), nullable=False)
-    resolved_in_episode_id = Column(String(36), ForeignKey("episodes.id", ondelete="SET NULL"), nullable=True)
+    opened_in_episode_id = Column(String(36), nullable=False)
+    resolved_in_episode_id = Column(String(36), nullable=True)
     status = Column(String(20), nullable=False, default="open")  # 'open', 'resolved', 'cliffhanger'
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     resolved_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
         CheckConstraint("status IN ('open', 'resolved', 'cliffhanger')", name="check_thread_status"),
+        ForeignKeyConstraint(
+            ["story_id", "opened_in_episode_id"],
+            ["episodes.story_id", "episodes.id"],
+            name="fk_thread_opened_ep",
+            ondelete="RESTRICT"
+        ),
+        ForeignKeyConstraint(
+            ["story_id", "resolved_in_episode_id"],
+            ["episodes.story_id", "episodes.id"],
+            name="fk_thread_resolved_ep",
+            ondelete="SET NULL"
+        ),
     )
 
     story = relationship("Story", back_populates="plot_threads")
 
 class ContinuityLedger(Base):
     """
-    Per-Episode Canon State Audit: Signed off by director before subsequent episodes generate.
+    Per-Episode Canon State Audit: Composite foreign key ensures episode belongs to the story.
     """
     __tablename__ = "continuity_ledger"
 
     id = Column(String(36), primary_key=True, default=gen_uuid)
-    episode_id = Column(String(36), ForeignKey("episodes.id", ondelete="RESTRICT"), unique=True, nullable=False)
+    episode_id = Column(String(36), unique=True, nullable=False)
     story_id = Column(String(36), ForeignKey("stories.id", ondelete="RESTRICT"), nullable=False)
     canon_state_changes = Column(Text, nullable=False)  # JSON array of state facts
     signed_off_by = Column(String(100), nullable=True)
     signed_off_at = Column(DateTime, nullable=True)
 
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["story_id", "episode_id"],
+            ["episodes.story_id", "episodes.id"],
+            name="fk_ledger_episode_story",
+            ondelete="RESTRICT"
+        ),
+    )
+
     episode = relationship("Episode", back_populates="continuity_ledger")
+
+class ReviewLog(Base):
+    """
+    Explicit, auditable record for every human review decision (Tamil gate, English review, Render review).
+    """
+    __tablename__ = "review_log"
+
+    id = Column(String(36), primary_key=True, default=gen_uuid)
+    episode_variant_id = Column(String(36), ForeignKey("episode_variants.id", ondelete="RESTRICT"), nullable=False)
+    stage = Column(String(30), nullable=False)  # 'script_review', 'tamil_review', 'english_review', 'render_review'
+    reviewer = Column(String(100), nullable=False)
+    decision = Column(String(20), nullable=False)  # 'approved', 'rejected', 'changes_requested'
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        CheckConstraint("stage IN ('script_review', 'tamil_review', 'english_review', 'render_review')", name="check_review_stage"),
+        CheckConstraint("decision IN ('approved', 'rejected', 'changes_requested')", name="check_review_decision"),
+    )
+
+    variant = relationship("EpisodeVariant", back_populates="review_logs")

@@ -1,6 +1,6 @@
 """
 MTRX Animation Studio - Scene & Compositing Layer Models
-Enforces database-level story isolation using composite foreign keys.
+Enforces complete database-level story isolation chain across stories, episodes, scenes, and characters.
 """
 
 import uuid
@@ -19,8 +19,8 @@ class Scene(Base):
     __tablename__ = "scenes"
 
     id = Column(String(36), primary_key=True, default=gen_uuid)
-    story_id = Column(String(36), ForeignKey("stories.id", ondelete="RESTRICT"), nullable=False)
-    episode_id = Column(String(36), ForeignKey("episodes.id", ondelete="RESTRICT"), nullable=False)
+    story_id = Column(String(36), nullable=False)
+    episode_id = Column(String(36), nullable=False)
     scene_number = Column(Integer, nullable=False)
     narration_text_en = Column(String(1000), nullable=True)
     narration_text_ta = Column(String(1000), nullable=True)
@@ -35,6 +35,13 @@ class Scene(Base):
     __table_args__ = (
         CheckConstraint("camera_motion IN ('zoom_in', 'zoom_out', 'pan_left', 'pan_right', 'static')", name="check_scene_camera"),
         UniqueConstraint("episode_id", "scene_number", name="uq_ep_scene_num"),
+        UniqueConstraint("story_id", "id", name="uq_scenes_story_id"),
+        ForeignKeyConstraint(
+            ["story_id", "episode_id"],
+            ["episodes.story_id", "episodes.id"],
+            name="fk_scene_episode_story",
+            ondelete="RESTRICT"
+        ),
     )
 
     episode = relationship("Episode", back_populates="scenes")
@@ -43,13 +50,16 @@ class Scene(Base):
 class SceneCharacterLayer(Base):
     """
     Compositing instructions: Character expression cutout placement onto background plate.
-    Database-level story isolation enforced via composite foreign key to characters(story_id, id).
+    Database-level isolation:
+      1. Scene belongs to same story_id.
+      2. Character belongs to same story_id.
+      3. Expression exists in character_expressions(character_id, expression_name).
     """
     __tablename__ = "scene_character_layers"
 
     id = Column(String(36), primary_key=True, default=gen_uuid)
-    story_id = Column(String(36), ForeignKey("stories.id", ondelete="RESTRICT"), nullable=False)
-    scene_id = Column(String(36), ForeignKey("scenes.id", ondelete="RESTRICT"), nullable=False)
+    story_id = Column(String(36), nullable=False)
+    scene_id = Column(String(36), nullable=False)
     character_id = Column(String(36), nullable=False)
     expression_name = Column(String(30), nullable=False)
     position_x = Column(Integer, nullable=False, default=540)
@@ -59,9 +69,21 @@ class SceneCharacterLayer(Base):
 
     __table_args__ = (
         ForeignKeyConstraint(
+            ["story_id", "scene_id"],
+            ["scenes.story_id", "scenes.id"],
+            name="fk_layer_scene_story",
+            ondelete="RESTRICT"
+        ),
+        ForeignKeyConstraint(
             ["story_id", "character_id"],
             ["characters.story_id", "characters.id"],
-            name="fk_layer_character_story_isolation",
+            name="fk_layer_character_story",
+            ondelete="RESTRICT"
+        ),
+        ForeignKeyConstraint(
+            ["character_id", "expression_name"],
+            ["character_expressions.character_id", "character_expressions.expression_name"],
+            name="fk_layer_char_expression_exists",
             ondelete="RESTRICT"
         ),
     )

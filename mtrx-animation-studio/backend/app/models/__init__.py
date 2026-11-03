@@ -5,12 +5,12 @@ Registers all models for SQLAlchemy and Alembic migrations.
 
 from app.database import Base
 from app.models.story import WeeklyBatch, Story, StoryBible
-from app.models.character import Character, CharacterExpression
-from app.models.episode import Episode, EpisodeVariant, PlotThread, ContinuityLedger
+from app.models.character import Character, CharacterExpression, CharacterRelationship
+from app.models.episode import Episode, EpisodeVariant, PlotThread, ContinuityLedger, ReviewLog
 from app.models.scene import Scene, SceneCharacterLayer
 from app.models.media import AudioTrack, Subtitle, VideoRender
 from app.models.job import Job, ProviderRun
-from app.models.publishing import PublishingQueue, PublishAuditLog, OAuthToken, AnalyticsRecord
+from app.models.publishing import PublishingQueue, PublishMetadata, PublishAuditLog, OAuthToken, AnalyticsRecord
 
 __all__ = [
     "Base",
@@ -19,10 +19,12 @@ __all__ = [
     "StoryBible",
     "Character",
     "CharacterExpression",
+    "CharacterRelationship",
     "Episode",
     "EpisodeVariant",
     "PlotThread",
     "ContinuityLedger",
+    "ReviewLog",
     "Scene",
     "SceneCharacterLayer",
     "AudioTrack",
@@ -31,6 +33,7 @@ __all__ = [
     "Job",
     "ProviderRun",
     "PublishingQueue",
+    "PublishMetadata",
     "PublishAuditLog",
     "OAuthToken",
     "AnalyticsRecord",

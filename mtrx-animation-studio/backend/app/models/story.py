@@ -55,6 +55,7 @@ class Story(Base):
     characters = relationship("Character", back_populates="story")
     episodes = relationship("Episode", back_populates="story")
     plot_threads = relationship("PlotThread", back_populates="story")
+    relationships = relationship("CharacterRelationship", back_populates="story")
 
 class StoryBible(Base):
     __tablename__ = "story_bibles"

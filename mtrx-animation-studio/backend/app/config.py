@@ -1,6 +1,6 @@
 """
 MTRX Animation Studio - Application Configuration
-All provider model names, endpoints, rate limits, and paths are strictly externalized.
+Paths point to C:/mtrx-studio outside OneDrive to prevent sync conflicts, path space issues, and disk bloat.
 """
 
 from pathlib import Path
@@ -16,9 +16,10 @@ class Settings(BaseSettings):
     HOST: str = "127.0.0.1"  # Bound strictly to localhost for security
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
     
-    # Database
-    DATABASE_URL: str = f"sqlite:///{BASE_DIR}/studio.db"
-    STORAGE_PATH: str = str(BASE_DIR.parent / "storage")
+    # Database & Storage (Isolated outside OneDrive in C:/mtrx-studio)
+    DATABASE_URL: str = "sqlite:///C:/mtrx-studio/db/studio.db"
+    STORAGE_PATH: str = "C:/mtrx-studio/storage"
+    SQLITE_BUSY_TIMEOUT_MS: int = 15000
 
     # AI Model Configurations (Configurable to 2026 standards)
     GEMINI_API_KEY: Optional[str] = None
@@ -36,11 +37,12 @@ class Settings(BaseSettings):
 
     # Voice Engine
     DEFAULT_VOICE_PROVIDER: str = "piper"
-    PIPER_MODEL_PATH: Optional[str] = None
-    TAMIL_VOICE: str = "ta-IN-PallaviNeural"
+    PIPER_MODEL_PATH: str = "C:/mtrx-studio/storage/models/piper/ta_IN-roja-medium.onnx"
+    PIPER_CONFIG_PATH: str = "C:/mtrx-studio/storage/models/piper/ta_IN-roja-medium.onnx.json"
+    TAMIL_VOICE: str = "ta-IN-roja-medium"
     ENGLISH_VOICE: str = "en-US-ChristopherNeural"
 
-    # Publishing Spikes & Platforms
+    # Publishing Spikes & Platforms (Unconfigured -> Manual Publish Pack is primary)
     YOUTUBE_CLIENT_ID: Optional[str] = None
     YOUTUBE_CLIENT_SECRET: Optional[str] = None
     YOUTUBE_REDIRECT_URI: str = "http://localhost:8000/api/publish/youtube/callback"
@@ -49,6 +51,10 @@ class Settings(BaseSettings):
     INSTAGRAM_APP_SECRET: Optional[str] = None
     INSTAGRAM_ACCESS_TOKEN: Optional[str] = None
     INSTAGRAM_BUSINESS_ACCOUNT_ID: Optional[str] = None
+
+    # Video Render Default: h264_qsv hardware acceleration (3.50x real-time) with libx264 fast fallback (3.33x)
+    DEFAULT_VIDEO_ENCODER: str = "h264_qsv"
+    FALLBACK_VIDEO_ENCODER: str = "libx264"
 
     # FFmpeg Binaries (Auto-detected Gyan Winget paths)
     FFMPEG_BINARY_PATH: str = r"C:\Users\maran\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin\ffmpeg.exe"
