@@ -13,7 +13,8 @@ import {
   Eye,
   Sliders,
   Check,
-  X
+  X,
+  FileText
 } from 'lucide-react';
 
 const API_BASE = 'http://localhost:8000/api';
@@ -37,6 +38,11 @@ export default function EpisodeStudio({ setActivePage }) {
   const [reviewerName, setReviewerName] = useState('Maran');
   const [reviewNotes, setReviewNotes] = useState('');
   const [activeVariant, setActiveVariant] = useState(null);
+
+  // Script Import state
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [scriptJsonText, setScriptJsonText] = useState('');
+  const [importError, setImportError] = useState(null);
 
   useEffect(() => {
     fetchStories();
@@ -117,6 +123,29 @@ export default function EpisodeStudio({ setActivePage }) {
       setActionMessage(`Error: ${err.message}`);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleImportScript = async () => {
+    if (!selectedEpisode) return;
+    setImportError(null);
+    try {
+      const payload = JSON.parse(scriptJsonText);
+      const res = await fetch(`${API_BASE}/episodes/${selectedEpisode.id}/import-script`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'Script import failed');
+      }
+      setImportModalOpen(false);
+      setActionMessage(`Imported ${data.scenes_imported} scenes successfully! Tamil review gate reset.`);
+      fetchScenes(selectedEpisode.id);
+      if (selectedStory) fetchEpisodes(selectedStory.id);
+    } catch (err) {
+      setImportError(err.message);
     }
   };
 
@@ -315,14 +344,51 @@ export default function EpisodeStudio({ setActivePage }) {
                 </p>
               </div>
 
-              <button
-                onClick={handleGenerateScenes}
-                disabled={loading}
-                className="flex items-center gap-2 px-3 py-1.5 bg-[#1E293B] hover:bg-slate-700 text-white rounded-lg text-xs font-semibold border border-slate-700 transition-all"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                {scenes.length > 0 ? 'Regenerate Scenes' : 'Generate Scenes'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    if (!scriptJsonText) {
+                      setScriptJsonText(JSON.stringify({
+                        episode_title: selectedEpisode.title,
+                        episode_summary: selectedEpisode.summary,
+                        scenes: [
+                          {
+                            scene_number: 1,
+                            narration_text_ta: "சூரியன் தஞ்சாவூர் கோபுரத்தின் மீது உதித்தது.",
+                            narration_text_en: "The morning sun rose over the towers of Thanjavur.",
+                            background_prompt: "Brihadisvara temple at sunrise, anime style",
+                            camera_motion: "zoom_in",
+                            duration_seconds: 7.5,
+                            character_layers: [
+                              {
+                                character_name: "Kavya",
+                                expression_name: "surprised",
+                                position_x: 540,
+                                position_y: 1400,
+                                scale: 1.0,
+                                z_index: 1
+                              }
+                            ]
+                          }
+                        ]
+                      }, null, 2));
+                    }
+                    setImportModalOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-950/40 hover:bg-indigo-900/60 text-indigo-300 rounded-lg text-xs font-semibold border border-indigo-500/30 transition-all"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Import Script
+                </button>
+                <button
+                  onClick={handleGenerateScenes}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-[#1E293B] hover:bg-slate-700 text-white rounded-lg text-xs font-semibold border border-slate-700 transition-all"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  {scenes.length > 0 ? 'Regenerate Scenes' : 'Generate Scenes'}
+                </button>
+              </div>
             </div>
 
             {/* Scenes List */}
@@ -637,6 +703,64 @@ export default function EpisodeStudio({ setActivePage }) {
               >
                 Update Image Plate
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Script Import Modal */}
+      {importModalOpen && selectedEpisode && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="bg-[#121824] border border-[#1E293B] w-full max-w-2xl rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#1E293B] pb-3">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <FileText className="w-4 h-4 text-indigo-400" />
+                Import External Script: Episode {selectedEpisode.episode_number}
+              </h3>
+              <button onClick={() => setImportModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+            </div>
+
+            <p className="text-xs text-slate-400">
+              Paste bilingual story scenes generated externally (ChatGPT, Claude, manual authoring).
+              Characters and canonical expressions are automatically bound, and the Tamil Review Gate will be set to pending.
+            </p>
+
+            {importError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-xs text-rose-300">
+                ❌ {importError}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <label className="text-[11px] font-mono text-slate-400 uppercase">Script JSON Payload</label>
+              <textarea
+                value={scriptJsonText}
+                onChange={(e) => setScriptJsonText(e.target.value)}
+                rows={12}
+                className="w-full font-mono text-xs bg-[#0B0F17] border border-[#1E293B] text-slate-200 p-3 rounded-lg focus:outline-none focus:border-indigo-500 leading-relaxed"
+                placeholder='{"episode_title": "...", "scenes": [...]}'
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-[#1E293B]">
+              <span className="text-[11px] text-slate-500 font-mono">
+                Supports: zoom_in, pan_left, pan_right, zoom_out, static
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setImportModalOpen(false)}
+                  className="px-3 py-1.5 text-slate-400 hover:text-white text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleImportScript}
+                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  Import & Bind Scenes
+                </button>
+              </div>
             </div>
           </div>
         </div>
