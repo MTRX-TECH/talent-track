@@ -20,10 +20,12 @@ const cookieParser = require('cookie-parser');
 
 const db = require('./server/db');
 const apiRoutes = require('./server/routes/api');
+const { startDbKeepAlive } = require('./server/services/dbKeepAlive');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.disable('x-powered-by'); // Hide Express signature
 app.set('trust proxy', 1); // Trust first proxy (essential for rate limiting behind PM2/NGINX)
 
 // Security & Middleware Stack
@@ -48,8 +50,25 @@ app.use(mongoSanitize());
 // 4. Prevent XSS (Cross-Site Scripting)
 app.use(xss());
 
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    // Allow same-origin / server-to-server requests with no Origin header only if they pass gatewayGuard
+    if (!origin) return callback(null, true);
+    if (
+      allowedOrigins.includes(origin) ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
+      origin.endsWith('.vercel.app') ||
+      origin.endsWith('.onrender.com')
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error('CORS policy: Origin not allowed'), false);
+  },
   credentials: true
 }));
 
@@ -68,9 +87,26 @@ app.use(cookieParser());
 db.connectDB().catch((err) => {
   console.warn('[DATABASE BOOT WARNING] Initial connection deferred. Background recovery active:', err.message);
 });
+startDbKeepAlive();
+
+// Anti-Direct-Access Gateway Guard
+const gatewayGuard = (req, res, next) => {
+  const openPaths = ['/healthcheck', '/public/onboard-institution/webhook'];
+  if (openPaths.includes(req.path) || req.path.startsWith('/certificates/verify/')) {
+    return next();
+  }
+  const gwHeader = req.headers['x-tt-gateway'];
+  if (gwHeader !== 'talenttrack-spa-v1') {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden: Direct backend access is restricted. Use the authorized TalentTrack gateway.'
+    });
+  }
+  next();
+};
 
 // API Gateway Subsystem with Auto-Reconnect & Health Check Mechanism
-app.use('/api', async (req, res, next) => {
+const dbGate = async (req, res, next) => {
   if (!db.isConnected()) {
     await db.waitForConnection(6000);
   }
@@ -82,7 +118,11 @@ app.use('/api', async (req, res, next) => {
     });
   }
   next();
-}, apiRoutes);
+};
+
+// Primary Versioned Gateway Route + Legacy /api (both protected by gatewayGuard)
+app.use('/api/v1/gw', gatewayGuard, dbGate, apiRoutes);
+app.use('/api', gatewayGuard, dbGate, apiRoutes);
 
 // Serve React Static Assets (MERN Stack Build)
 const reactDistPath = path.join(__dirname, 'client', 'dist');

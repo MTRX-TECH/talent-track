@@ -68,13 +68,38 @@ export default function ResetPasswordModal({ isOpen, onClose, addToast }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px' }}>
-        <div className="modal-header">
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '1.25rem' }}>
+    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999, background: 'rgba(4, 6, 14, 0.85)', backdropFilter: 'blur(12px)' }}>
+      <div
+        className="modal-content animate-slideup"
+        onClick={e => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '420px',
+          background: '#0d0e1a',
+          border: '1px solid rgba(255,255,255,0.12)',
+          borderRadius: '20px',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.85)',
+          padding: '24px',
+          overflow: 'hidden'
+        }}
+      >
+        <div className="modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-main)' }}>
             <Lock size={20} style={{ color: 'var(--color-purple)' }} /> Reset Password
           </h2>
-          <button className="btn-icon" onClick={onClose}><X size={18} /></button>
+          <button
+            className="icon-btn"
+            onClick={onClose}
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: 'var(--text-dim)',
+              borderRadius: '10px',
+              padding: '6px'
+            }}
+          >
+            <X size={16} />
+          </button>
         </div>
         
         <div className="modal-body">

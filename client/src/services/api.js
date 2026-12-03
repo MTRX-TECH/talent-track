@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_BASE = import.meta.env.VITE_API_URL || '/api/v1/gw';
 
 export function getToken() { return localStorage.getItem('talenttrack_token'); }
 export function setToken(token) { localStorage.setItem('talenttrack_token', token); }
@@ -14,6 +14,8 @@ export async function apiFetch(endpoint, options = {}, isRetry = false) {
   const headers = {
     'Content-Type': 'application/json',
     'X-Tenant-ID': tenantId,
+    'X-TT-Gateway': 'talenttrack-spa-v1',
+    'X-Requested-With': 'XMLHttpRequest',
     ...(options.headers || {})
   };
 
@@ -40,7 +42,12 @@ export async function apiFetch(endpoint, options = {}, isRetry = false) {
           try {
             const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': tenantId }
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Tenant-ID': tenantId,
+                'X-TT-Gateway': 'talenttrack-spa-v1',
+                'X-Requested-With': 'XMLHttpRequest'
+              }
             });
             const refreshData = await refreshRes.json();
             isRefreshing = false;

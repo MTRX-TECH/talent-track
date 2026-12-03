@@ -5,16 +5,18 @@ export default function TeamInfoModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999, backdropFilter: 'blur(8px)' }}>
+    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999, background: 'rgba(4, 6, 14, 0.85)', backdropFilter: 'blur(12px)' }}>
       <div 
         className="modal-card animate-slideup" 
         onClick={e => e.stopPropagation()} 
         style={{ 
           padding: '0', 
           overflow: 'hidden', 
-          border: '1px solid rgba(255,255,255,0.1)',
-          boxShadow: '0 24px 48px rgba(0,0,0,0.4)',
-          maxWidth: '480px'
+          background: '#0d0e1a',
+          borderRadius: '20px',
+          border: '1px solid rgba(255,255,255,0.12)',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.85)',
+          maxWidth: '500px'
         }}
       >
         <div style={{ 
@@ -63,8 +65,8 @@ export default function TeamInfoModal({ isOpen, onClose }) {
         </div>
         
         <div style={{ 
-          padding: '32px 24px', 
-          background: 'var(--bg-card)',
+          padding: '28px 24px', 
+          background: '#0d0e1a',
           maxHeight: 'calc(100vh - 180px)',
           overflowY: 'auto'
         }}>
@@ -100,42 +102,16 @@ export default function TeamInfoModal({ isOpen, onClose }) {
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>MTRX TECH</div>
               </div>
             </div>
-
-            {/* Design Lead Card */}
-            <div className="flex items-center gap-16" style={{ 
-              padding: '16px', 
-              background: 'linear-gradient(145deg, var(--bg-dark) 0%, rgba(15, 23, 42, 0.4) 100%)', 
-              borderRadius: '16px', 
-              border: '1px solid var(--card-border)',
-              boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05)'
-            }}>
-              <div style={{ 
-                width: '48px', height: '48px', 
-                borderRadius: '14px', 
-                background: 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)', 
-                display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                color: '#fff',
-                boxShadow: '0 8px 16px rgba(236, 72, 153, 0.25)',
-                flexShrink: 0
-              }}>
-                 <Star size={24} fill="currentColor" />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: '800', fontSize: '1.1rem', color: 'var(--text-main)', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>MANU SHREE M</div>
-                <div style={{ fontSize: '0.8rem', color: '#ec4899', fontWeight: '600', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Lead Web Designer</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>UI/UX & DESIGN</div>
-              </div>
-            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
             <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: '800', letterSpacing: '0.1em' }}>ADVISORY</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: '800', letterSpacing: '0.1em' }}>PRODUCT & ADVISORY</span>
             <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
-            {/* Advisor Card */}
+            {/* Product Lead & Advisor Card */}
             <div className="flex items-center gap-16" style={{ 
               padding: '16px', 
               background: 'linear-gradient(145deg, var(--bg-dark) 0%, rgba(15, 23, 42, 0.4) 100%)', 
@@ -156,8 +132,8 @@ export default function TeamInfoModal({ isOpen, onClose }) {
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: '800', fontSize: '1.1rem', color: 'var(--text-main)', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>DURGA MIKILA S.V</div>
-                <div style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: '600', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Advisor</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>STRATEGIC & FINANCIAL ADVISORY</div>
+                <div style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: '600', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Product Lead & Advisor</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>PRODUCT STRATEGY & FINANCIAL ADVISORY</div>
               </div>
             </div>
           </div>

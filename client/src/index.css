@@ -1160,3 +1160,14 @@ html[data-theme="light"] {
   color-scheme: light;
 }
 html[data-theme="light"] #canvas3d { display: none; }
+
+/* --- UI ALIGNMENT, SIZING & LAYOUT POLISH (PRESERVING PALETTE) --- */
+.main-content, .dashboard-content, .page-container { width: 100%; max-width: 1600px; margin-inline: auto; }
+.card, .kpi-card, .stat-card, .glass-card { display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; }
+.grid-cols-2, .grid-cols-3, .grid-cols-4, .kpi-grid { align-items: stretch; }
+.grid-cols-2 > *, .grid-cols-3 > *, .grid-cols-4 > *, .kpi-grid > * { min-width: 0; }
+.btn, button.btn, .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1.2; white-space: nowrap; }
+input.form-input, select.form-input, input.input, select.input { min-height: 42px; line-height: 1.4; }
+table th, table td { vertical-align: middle; }
+.modal-overlay { display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal-card { width: 100%; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }

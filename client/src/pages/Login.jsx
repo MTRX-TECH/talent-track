@@ -8,18 +8,37 @@ import InstitutionOnboardingModal from '../components/InstitutionOnboardingModal
 import ResetPasswordModal from '../components/ResetPasswordModal';
 import SystemDiagnosticsModal from '../components/SystemDiagnosticsModal';
 
-const ROLES = [
-  { id: 'superadmin', label: 'Super Admin',  icon: Shield,        desc: 'Platform level' },
-  { id: 'admin',      label: 'Admin',         icon: Building,      desc: 'Institution' },
-  { id: 'hod',        label: 'HOD',           icon: UserCheck,     desc: 'Department head' },
-  { id: 'mentor',     label: 'Mentor',        icon: Users,         desc: 'Student guide' },
-  { id: 'faculty',    label: 'Faculty',       icon: BookOpen,      desc: 'Class materials' },
-  { id: 'student',    label: 'Student',       icon: GraduationCap, desc: 'Learner portal' },
-  { id: 'parent',     label: 'Parent',        icon: Heart,         desc: 'Monitor progress' }
+const PORTALS = [
+  {
+    id: 'admin',
+    label: 'Administration',
+    roles: [
+      { id: 'superadmin', label: 'Super Admin', icon: Shield,    desc: 'Platform level' },
+      { id: 'admin',      label: 'Admin',       icon: Building,  desc: 'Institution' },
+      { id: 'hod',        label: 'HOD',         icon: UserCheck, desc: 'Department head' }
+    ]
+  },
+  {
+    id: 'academics',
+    label: 'Academics',
+    roles: [
+      { id: 'mentor',  label: 'Mentor',  icon: Users,         desc: 'Student guide' },
+      { id: 'faculty', label: 'Faculty', icon: BookOpen,      desc: 'Class materials' },
+      { id: 'student', label: 'Student', icon: GraduationCap, desc: 'Learner portal' }
+    ]
+  },
+  {
+    id: 'family',
+    label: 'Family',
+    roles: [
+      { id: 'parent', label: 'Parent', icon: Heart, desc: 'Monitor progress' }
+    ]
+  }
 ];
 
 export default function Login() {
-  const [role, setRole]       = useState('student');
+  const [portal, setPortal]   = useState('admin');
+  const [role, setRole]       = useState('superadmin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -65,7 +84,15 @@ export default function Login() {
     }
   };
 
-  const selectedRole = ROLES.find(r => r.id === role);
+  const activePortal = PORTALS.find(p => p.id === portal) || PORTALS[0];
+
+  const handlePortalSelect = (portalId) => {
+    setPortal(portalId);
+    const nextPortal = PORTALS.find(p => p.id === portalId);
+    if (nextPortal && nextPortal.roles.length > 0) {
+      handleRoleSelect(nextPortal.roles[0].id);
+    }
+  };
 
   return (
     <div className="login-wrapper">
@@ -75,15 +102,55 @@ export default function Login() {
         <h1 className="login-brand-title">TalentTrack</h1>
         <p className="login-subtitle">Enterprise Campus Management & Placement Intelligence Platform</p>
 
-        {/* Role Selector */}
-        <div className="role-grid" style={{ marginBottom: '24px' }}>
-          {ROLES.map(r => {
+        {/* 3-Portal Segmented Switcher */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: '6px',
+          padding: '4px',
+          background: 'rgba(255,255,255,0.04)',
+          border: '1px solid var(--card-border)',
+          borderRadius: '12px',
+          marginBottom: '14px'
+        }}>
+          {PORTALS.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => handlePortalSelect(p.id)}
+              style={{
+                padding: '8px 10px',
+                borderRadius: '9px',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '0.78rem',
+                fontWeight: portal === p.id ? '700' : '500',
+                background: portal === p.id ? 'var(--role-primary)' : 'transparent',
+                color: portal === p.id ? '#fff' : 'var(--text-muted)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Compact Role Pills for Active Portal */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${activePortal.roles.length}, 1fr)`,
+          gap: '8px',
+          marginBottom: '22px'
+        }}>
+          {activePortal.roles.map(r => {
             const Icon = r.icon;
             return (
               <button
                 key={r.id}
+                type="button"
                 className={`role-tab ${role === r.id ? 'active' : ''}`}
                 onClick={() => handleRoleSelect(r.id)}
+                style={{ padding: '10px 8px' }}
               >
                 <Icon size={16} />
                 <span>{r.label}</span>
