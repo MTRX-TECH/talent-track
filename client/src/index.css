@@ -26,14 +26,14 @@
   --text-faint:   #4a5070;
 
   /* Semantic colors */
-  --color-green:  #22c55e;
-  --color-red:    #ef4444;
-  --color-orange: #f97316;
-  --color-amber:  #f59e0b;
-  --color-blue:   #3b82f6;
-  --color-purple: #a855f7;
-  --color-teal:   #14b8a6;
-  --color-pink:   #ec4899;
+  --color-green:  #00ff5e;
+  --color-red:    #ff0000;
+  --color-orange: #ff6a00;
+  --color-amber:  #ffa200;
+  --color-blue:   #0062ff;
+  --color-purple: #8400ff;
+  --color-teal:   #00ffe1;
+  --color-pink:   #ff0080;
 
   /* Border radii */
   --r-xs:   4px;
@@ -60,7 +60,7 @@
 }
 
 /* Role-specific accent colors */
-html[data-role="superadmin"] { --role-primary:#ef4444; --role-glow:rgba(239,68,68,0.22); --role-glow-lg:rgba(239,68,68,0.1); }
+html[data-role="superadmin"] { --role-primary:#ff0000; --role-glow:rgba(255, 0, 0, 0.22); --role-glow-lg:rgba(239,68,68,0.1); }
 html[data-role="admin"]      { --role-primary:#f59e0b; --role-glow:rgba(245,158,11,0.22); --role-glow-lg:rgba(245,158,11,0.1); }
 html[data-role="hod"]        { --role-primary:#a855f7; --role-glow:rgba(168,85,247,0.22); --role-glow-lg:rgba(168,85,247,0.1); }
 html[data-role="mentor"]     { --role-primary:#22c55e; --role-glow:rgba(34,197,94,0.22);  --role-glow-lg:rgba(34,197,94,0.1); }

@@ -2,6 +2,7 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { getToken } from './services/api';
 import StarfieldCanvas from './components/StarfieldCanvas';
+import Landing from './pages/Landing';
 import Login from './pages/Login';
 import StudentDashboard from './pages/StudentDashboard';
 import MentorDashboard from './pages/MentorDashboard';
@@ -77,7 +78,7 @@ function ProtectedRoute({ children, allowedRoles }) {
 
 // ─── App Root ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('tt_theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('tt_theme') || 'light');
   const [toasts, setToasts] = useState([]);
 
   useEffect(() => {
@@ -102,6 +103,7 @@ export default function App() {
         <Router>
           {theme === 'dark' && <StarfieldCanvas />}
           <Routes>
+            <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/student/*" element={
               <ProtectedRoute allowedRoles={['student']}>
