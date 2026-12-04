@@ -14,6 +14,8 @@ const keepAliveSchema = new mongoose.Schema(
 const KeepAliveLog =
   mongoose.models.KeepAliveLog || mongoose.model('KeepAliveLog', keepAliveSchema);
 
+let lastRunDate = null;
+
 /**
  * Daily MongoDB Atlas Keep-Alive Bot (Read + Write, 3-Day Rolling Window)
  * - Writes 1 timestamp document per day.
@@ -45,11 +47,30 @@ async function performKeepAliveReadWrite() {
       await KeepAliveLog.deleteMany({ _id: { $in: idsToDelete } });
     }
 
+    lastRunDate = new Date().toISOString().slice(0, 10);
+
+    // 4. Optional Self-HTTP Ping (exercises Express gateway on Render)
+    const selfUrl = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL;
+    if (selfUrl) {
+      fetch(`${selfUrl.replace(/\/$/, '')}/api/healthcheck`).catch(() => {});
+    }
+
     console.log(
       `[DB KEEP-ALIVE] Daily read+write completed at ${new Date().toISOString()} (pruned ${oldLogs.length} old heartbeat(s)).`
     );
   } catch (err) {
     console.error('[DB KEEP-ALIVE] Error during daily read+write:', err.message);
+  }
+}
+
+/**
+ * Fallback trigger for /api/healthcheck (e.g. UptimeRobot pings).
+ * Ensures the keep-alive read+write runs once per UTC day even if Render restarted.
+ */
+function ensureDailyKeepAlive() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (lastRunDate !== today && mongoose.connection.readyState === 1) {
+    performKeepAliveReadWrite();
   }
 }
 
@@ -61,4 +82,4 @@ function startDbKeepAlive() {
   console.log('[DB KEEP-ALIVE] Scheduled daily read+write bot (03:00 AM, 3-day rolling window).');
 }
 
-module.exports = { startDbKeepAlive, performKeepAliveReadWrite };
+module.exports = { startDbKeepAlive, performKeepAliveReadWrite, ensureDailyKeepAlive };

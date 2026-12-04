@@ -53,8 +53,11 @@ const resolveTenantContext = require('../middleware/tenantContext');
 const authMiddleware = require('../middleware/authMiddleware');
 const checkRole = require('../middleware/rbac');
 
+const { ensureDailyKeepAlive } = require('../services/dbKeepAlive');
+
 // Health Check Endpoint
 router.get('/healthcheck', (req, res) => {
+  ensureDailyKeepAlive();
   res.json({
     status: 'ONLINE',
     system: 'TalentTrack Enterprise SaaS API',
