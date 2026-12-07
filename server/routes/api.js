@@ -9,6 +9,18 @@ const loginLimiter = rateLimit({
   message: { success: false, message: 'Too many login attempts from this IP, please try again after 15 minutes' }
 });
 
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { success: false, message: 'Too many password reset requests. Please try again after 15 minutes.' }
+});
+
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { success: false, message: 'AI rate limit reached. Please wait a few minutes before retrying.' }
+});
+
 const authController = require('../controllers/authController');
 const tenantController = require('../controllers/tenantController');
 const milestoneController = require('../controllers/milestoneController');
@@ -41,8 +53,11 @@ const resolveTenantContext = require('../middleware/tenantContext');
 const authMiddleware = require('../middleware/authMiddleware');
 const checkRole = require('../middleware/rbac');
 
+const { ensureDailyKeepAlive } = require('../services/dbKeepAlive');
+
 // Health Check Endpoint
 router.get('/healthcheck', (req, res) => {
+  ensureDailyKeepAlive();
   res.json({
     status: 'ONLINE',
     system: 'TalentTrack Enterprise SaaS API',
@@ -65,8 +80,8 @@ router.get('/healthcheck', (req, res) => {
 
 // Auth Routes
 router.post('/auth/login', loginLimiter, resolveTenantContext, authController.login);
-router.post('/auth/request-otp', authController.requestPasswordResetOtp);
-router.post('/auth/forgot-password', authController.forgotPasswordDirect);
+router.post('/auth/request-otp', otpLimiter, authController.requestPasswordResetOtp);
+router.post('/auth/forgot-password', otpLimiter, authController.forgotPasswordDirect);
 router.post('/auth/refresh', resolveTenantContext, authController.refreshToken);
 router.get('/auth/me', resolveTenantContext, authMiddleware, authController.getMe);
 router.post('/auth/reset-password', resolveTenantContext, authMiddleware, authController.resetPassword);
@@ -133,7 +148,7 @@ router.put('/internships/:id/verify', resolveTenantContext, authMiddleware, chec
 
 // AI Career Intelligence & Portfolio Routes
 router.get('/portfolio/:studentId?', resolveTenantContext, authMiddleware, aiCareerController.getStudentPortfolio);
-router.post('/ai/scan-ats-resume', resolveTenantContext, authMiddleware, aiCareerController.scanATSResume);
+router.post('/ai/scan-ats-resume', aiLimiter, resolveTenantContext, authMiddleware, aiCareerController.scanATSResume);
 
 // Phase 2 Routes: Institutional Assessment Engine
 router.get('/assessments', resolveTenantContext, authMiddleware, assessmentController.getAssessments);
@@ -148,7 +163,7 @@ router.get('/certificates/verify/:certId', certificateController.verifyPublicCer
 router.get('/credentials/wallet', resolveTenantContext, authMiddleware, credentialController.getStudentCredentials);
 
 // Phase 2 Routes: AI Career Assistant
-router.post('/ai/career-assistant', resolveTenantContext, authMiddleware, aiAssistantController.askCareerAssistant);
+router.post('/ai/career-assistant', aiLimiter, resolveTenantContext, authMiddleware, aiAssistantController.askCareerAssistant);
 
 // Phase 2 Routes: Global Search
 router.get('/search', resolveTenantContext, authMiddleware, searchController.globalSearch);
@@ -200,8 +215,6 @@ router.post('/students/setup-parent', resolveTenantContext, authMiddleware, chec
 router.delete('/students/:id', resolveTenantContext, authMiddleware, checkRole(['admin', 'hod', 'mentor', 'superadmin']), studentController.deleteStudent);
 
 // Assessments Routes
-router.get('/assessments', resolveTenantContext, authMiddleware, assessmentController.getAssessments);
-router.post('/assessments', resolveTenantContext, authMiddleware, checkRole(['admin', 'hod', 'mentor', 'superadmin']), assessmentController.createAssessment);
 router.post('/assessments/attempt', resolveTenantContext, authMiddleware, checkRole(['student']), assessmentController.submitAttempt);
 
 // Analytics & PRS Route
