@@ -67,28 +67,29 @@ export default function TeamInfoModal({ isOpen, onClose }) {
         <div style={{ 
           padding: '28px 24px', 
           background: '#0d0e1a',
+          color: '#f8fafc',
           maxHeight: 'calc(100vh - 180px)',
           overflowY: 'auto'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-            <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: '800', letterSpacing: '0.1em' }}>EXECUTIVE LEADERSHIP</span>
-            <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
+            <div style={{ height: '1px', flex: 1, background: 'rgba(255,255,255,0.1)' }} />
+            <span style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '800', letterSpacing: '0.1em' }}>EXECUTIVE LEADERSHIP</span>
+            <div style={{ height: '1px', flex: 1, background: 'rgba(255,255,255,0.1)' }} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
             {/* Founder Card */}
             <div className="flex items-center gap-16" style={{ 
               padding: '16px', 
-              background: 'linear-gradient(145deg, var(--bg-dark) 0%, rgba(15, 23, 42, 0.4) 100%)', 
+              background: '#13172b', 
               borderRadius: '16px', 
-              border: '1px solid var(--card-border)',
+              border: '1px solid rgba(255,255,255,0.1)',
               boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05)'
             }}>
               <div style={{ 
                 width: '48px', height: '48px', 
                 borderRadius: '14px', 
-                background: 'linear-gradient(135deg, var(--color-purple) 0%, var(--color-indigo) 100%)', 
+                background: 'linear-gradient(135deg, #a855f7 0%, #4f46e5 100%)', 
                 display: 'flex', alignItems: 'center', justifyContent: 'center', 
                 color: '#fff',
                 boxShadow: '0 8px 16px rgba(99, 102, 241, 0.25)',
@@ -97,26 +98,26 @@ export default function TeamInfoModal({ isOpen, onClose }) {
                  <Star size={24} fill="currentColor" />
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: '800', fontSize: '1.1rem', color: 'var(--text-main)', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>MARAPATHRAN V</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-purple)', fontWeight: '600', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Founder & Chief Executive Officer</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>MTRX TECH</div>
+                <div style={{ fontWeight: '800', fontSize: '1.1rem', color: '#f8fafc', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>MARAPATHRAN V</div>
+                <div style={{ fontSize: '0.8rem', color: '#c084fc', fontWeight: '600', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Founder & Chief Executive Officer</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '2px' }}>MTRX TECH</div>
               </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-            <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: '800', letterSpacing: '0.1em' }}>PRODUCT & ADVISORY</span>
-            <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
+            <div style={{ height: '1px', flex: 1, background: 'rgba(255,255,255,0.1)' }} />
+            <span style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '800', letterSpacing: '0.1em' }}>PRODUCT & ADVISORY</span>
+            <div style={{ height: '1px', flex: 1, background: 'rgba(255,255,255,0.1)' }} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
             {/* Product Lead & Advisor Card */}
             <div className="flex items-center gap-16" style={{ 
               padding: '16px', 
-              background: 'linear-gradient(145deg, var(--bg-dark) 0%, rgba(15, 23, 42, 0.4) 100%)', 
+              background: '#13172b', 
               borderRadius: '16px', 
-              border: '1px solid var(--card-border)',
+              border: '1px solid rgba(255,255,255,0.1)',
               boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05)'
             }}>
               <div style={{ 
@@ -131,17 +132,17 @@ export default function TeamInfoModal({ isOpen, onClose }) {
                  <GraduationCap size={24} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: '800', fontSize: '1.1rem', color: 'var(--text-main)', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>DURGA MIKILA S.V</div>
+                <div style={{ fontWeight: '800', fontSize: '1.1rem', color: '#f8fafc', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>DURGA MIKILA S.V</div>
                 <div style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: '600', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Product Lead & Advisor</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>PRODUCT STRATEGY & FINANCIAL ADVISORY</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '2px' }}>PRODUCT STRATEGY & FINANCIAL ADVISORY</div>
               </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-            <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: '800', letterSpacing: '0.1em' }}>CORE ENGINEERING TEAM</span>
-            <div style={{ height: '1px', flex: 1, background: 'var(--card-border)' }} />
+            <div style={{ height: '1px', flex: 1, background: 'rgba(255,255,255,0.1)' }} />
+            <span style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '800', letterSpacing: '0.1em' }}>CORE ENGINEERING TEAM</span>
+            <div style={{ height: '1px', flex: 1, background: 'rgba(255,255,255,0.1)' }} />
           </div>
 
           <div className="grid-cols-1 mb-24" style={{ gap: '12px' }}>
@@ -151,9 +152,9 @@ export default function TeamInfoModal({ isOpen, onClose }) {
             ].map((dev, i) => (
               <div key={i} className="flex items-center justify-between" style={{ 
                 padding: '14px 20px', 
-                background: 'var(--bg-dark)', 
+                background: '#13172b', 
                 borderRadius: '12px',
-                border: '1px solid rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.08)',
                 transition: 'transform 0.2s ease',
                 cursor: 'default'
               }}
@@ -161,17 +162,17 @@ export default function TeamInfoModal({ isOpen, onClose }) {
               onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
               >
                 <div className="flex items-center gap-12">
-                  <div style={{ color: 'var(--text-dim)' }}>
+                  <div style={{ color: '#94a3b8' }}>
                     <dev.icon size={16} />
                   </div>
-                  <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--text-main)' }}>{dev.name}</div>
+                  <div style={{ fontWeight: '700', fontSize: '0.9rem', color: '#f8fafc' }}>{dev.name}</div>
                 </div>
                 <div style={{ 
                   fontSize: '0.7rem', 
                   fontWeight: '700', 
                   padding: '4px 10px', 
-                  background: 'rgba(99, 102, 241, 0.1)', 
-                  color: '#818cf8',
+                  background: 'rgba(99, 102, 241, 0.18)', 
+                  color: '#a5b4fc',
                   borderRadius: '100px',
                   letterSpacing: '0.05em'
                 }}>
@@ -184,13 +185,13 @@ export default function TeamInfoModal({ isOpen, onClose }) {
           <div style={{ 
             textAlign: 'center', 
             padding: '24px', 
-            background: 'linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0) 100%)', 
+            background: '#13172b', 
             borderRadius: '16px',
-            border: '1px solid rgba(255,255,255,0.03)'
+            border: '1px solid rgba(255,255,255,0.08)'
           }}>
-             <Award size={24} color="var(--text-dim)" style={{ margin: '0 auto 12px auto' }} />
-             <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: '800', letterSpacing: '0.15em', marginBottom: '8px' }}>PROUDLY DEVELOPED AT</div>
-             <div style={{ fontWeight: '900', color: 'var(--text-main)', fontSize: '1.2rem', letterSpacing: '0.02em', textShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
+             <Award size={24} color="#94a3b8" style={{ margin: '0 auto 12px auto' }} />
+             <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: '800', letterSpacing: '0.15em', marginBottom: '8px' }}>PROUDLY DEVELOPED AT</div>
+             <div style={{ fontWeight: '900', color: '#f8fafc', fontSize: '1.2rem', letterSpacing: '0.02em' }}>
                RAMCO INSTITUTE OF TECHNOLOGY
              </div>
           </div>

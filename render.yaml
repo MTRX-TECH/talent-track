@@ -7,7 +7,7 @@ services:
     name: talenttrack-enterprise-api
     env: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm install && npm run build
     startCommand: node server.js
     healthCheckPath: /api/healthcheck
     envVars:

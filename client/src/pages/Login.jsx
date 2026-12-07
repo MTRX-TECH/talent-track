@@ -96,7 +96,7 @@ export default function Login() {
 
   return (
     <div className="login-wrapper">
-      <div className="glass-card-login animate-fadein">
+      <div className="glass-card-login animate-fadein" style={{ position: 'relative', zIndex: 2 }}>
         {/* Logo */}
         <div className="login-logo">T</div>
         <h1 className="login-brand-title">TalentTrack</h1>

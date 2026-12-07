@@ -7,6 +7,10 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production
+COPY client/package*.json ./client/
+RUN npm ci --prefix client
+COPY client ./client
+RUN npm run build --prefix client
 
 FROM node:20-alpine AS runner
 WORKDIR /app
@@ -18,6 +22,7 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
 
 COPY --from=builder /app/node_modules ./node_modules
 COPY . .
+COPY --from=builder /app/client/dist ./client/dist
 
 USER nodejs
 

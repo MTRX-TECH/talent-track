@@ -360,12 +360,15 @@ export default function ParentDashboard() {
                 )}
               </div>
               {!loading && activeChild && (
-                <div style={{ marginLeft: 'auto', textAlign: 'center' }}>
-                  <svg width="80" height="80" viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)' }}>
+                <div style={{ marginLeft: 'auto', position: 'relative', width: '88px', height: '88px', flexShrink: 0 }}>
+                  <svg width="88" height="88" viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)', display: 'block' }}>
                     <circle cx="50" cy="50" r={r} fill="none" stroke="var(--card-border)" strokeWidth="8" />
-                    <circle cx="50" cy="50" r={r} fill="none" stroke={prs >= 75 ? "var(--role-primary)" : "var(--color-amber)"} strokeWidth="8" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} style={{ filter: `drop-shadow(0 0 8px ${prs >= 75 ? 'var(--role-primary)' : 'var(--color-amber)'})` }} />
+                    <circle cx="50" cy="50" r={r} fill="none" stroke={prs >= 75 ? "var(--role-primary)" : "var(--color-amber)"} strokeWidth="8" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} />
                   </svg>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '-8px' }}>PRS Score: {prs}</div>
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                    <span style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--text-main)', lineHeight: 1 }}>{prs}</span>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.06em', textTransform: 'uppercase', marginTop: '2px' }}>PRS</span>
+                  </div>
                 </div>
               )}
             </div>

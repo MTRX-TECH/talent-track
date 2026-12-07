@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import QRCode from 'qrcode';
 
 const PORTALS = [
   {
@@ -37,6 +38,14 @@ const COMPARISONS = [
 
 export default function Landing() {
   const navigate = useNavigate();
+  const [qrUrl, setQrUrl] = useState('');
+
+  useEffect(() => {
+    const target = `${window.location.origin}/about`;
+    QRCode.toDataURL(target, { width: 160, margin: 1, color: { dark: '#0f172a', light: '#ffffff' } })
+      .then(setQrUrl)
+      .catch(() => {});
+  }, []);
 
   const scrollToFlow = () => {
     const el = document.getElementById('placement-flow');
@@ -46,8 +55,8 @@ export default function Landing() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: '#f8fafc',
-      color: '#0f172a',
+      background: 'radial-gradient(circle at 50% 15%, rgba(20, 184, 166, 0.08) 0%, #070810 55%)',
+      color: '#f8fafc',
       fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       overflowX: 'hidden',
     }}>
@@ -60,7 +69,7 @@ export default function Landing() {
         alignItems: 'center',
         justifyContent: 'space-between',
       }}>
-        <div style={{ fontWeight: '800', fontSize: '1.05rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
+        <div style={{ fontWeight: '800', fontSize: '1.05rem', color: '#f8fafc', letterSpacing: '-0.02em' }}>
           TalentTrack
         </div>
         <button
@@ -68,9 +77,9 @@ export default function Landing() {
           style={{
             padding: '8px 18px',
             borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
-            color: '#0f172a',
+            border: '1px solid rgba(255,255,255,0.14)',
+            background: '#111326',
+            color: '#f8fafc',
             fontWeight: '600',
             fontSize: '0.85rem',
             cursor: 'pointer',
@@ -96,7 +105,7 @@ export default function Landing() {
             fontWeight: '800',
             lineHeight: 1.08,
             letterSpacing: '-0.03em',
-            color: '#0f172a',
+            color: '#f8fafc',
             marginBottom: '20px',
             fontFamily: "'Syne', 'Inter', sans-serif",
           }}>
@@ -135,9 +144,9 @@ export default function Landing() {
               style={{
                 padding: '12px 20px',
                 borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.12)',
+                border: '1px solid rgba(255,255,255,0.14)',
                 background: '#111326',
-                color: '#e2e8f0',
+                color: '#f8fafc',
                 fontWeight: '600',
                 fontSize: '0.9rem',
                 cursor: 'pointer',
@@ -150,25 +159,25 @@ export default function Landing() {
 
         {/* Sample Student Readiness Card */}
         <div style={{
-          background: '#ffffff',
+          background: '#111326',
           borderRadius: '14px',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
           padding: '28px',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '22px' }}>
             <div>
-              <div style={{ fontWeight: '700', fontSize: '0.95rem', color: '#0f172a' }}>Sample student</div>
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>Campus &amp; Career Readiness</div>
+              <div style={{ fontWeight: '700', fontSize: '0.95rem', color: '#f8fafc' }}>Sample student</div>
+              <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>Campus &amp; Career Readiness</div>
             </div>
-            <div style={{ fontSize: '2.25rem', fontWeight: '800', color: '#0d7a6f', lineHeight: 1 }}>72</div>
+            <div style={{ fontSize: '2.25rem', fontWeight: '800', color: '#2dd4bf', lineHeight: 1 }}>72</div>
           </div>
 
           {[
             { label: 'Verified milestones', pct: 80, color: '#14b8a6' },
             { label: 'Class & topic mastery', pct: 74, color: '#14b8a6' },
-            { label: 'Assessments & badges', pct: 68, color: '#3b82f6' },
-            { label: 'Internships & drives', pct: 35, color: '#f59e0b' },
+            { label: 'Assessments & badges', pct: 68, color: '#60a5fa' },
+            { label: 'Internships & drives', pct: 35, color: '#fbbf24' },
           ].map((item) => (
             <div key={item.label} style={{ marginBottom: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#cbd5e1', marginBottom: '6px' }}>
@@ -185,8 +194,8 @@ export default function Landing() {
             marginTop: '18px',
             padding: '12px 14px',
             borderRadius: '8px',
-            background: 'rgba(245, 158, 11, 0.12)',
-            border: '1px solid rgba(245, 158, 11, 0.25)',
+            background: 'rgba(245, 158, 11, 0.14)',
+            border: '1px solid rgba(251, 191, 36, 0.28)',
             color: '#fcd34d',
             fontSize: '0.78rem',
             lineHeight: 1.5,
@@ -201,7 +210,7 @@ export default function Landing() {
         <h2 style={{
           fontSize: 'clamp(1.6rem, 3vw, 2.1rem)',
           fontWeight: '800',
-          color: '#f1f3f9',
+          color: '#f8fafc',
           lineHeight: 1.15,
           letterSpacing: '-0.02em',
           marginBottom: '10px',
@@ -224,13 +233,13 @@ export default function Landing() {
               onClick={() => navigate('/login')}
               style={{
                 background: '#111326',
-                border: '1px solid rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.1)',
                 borderRadius: '12px',
                 padding: '24px',
                 cursor: 'pointer',
               }}
             >
-              <div style={{ fontWeight: '700', fontSize: '1.05rem', color: '#f1f3f9', marginBottom: '6px' }}>{portal.title}</div>
+              <div style={{ fontWeight: '700', fontSize: '1.05rem', color: '#f8fafc', marginBottom: '6px' }}>{portal.title}</div>
               <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: '18px', lineHeight: 1.5 }}>{portal.desc}</div>
               <div style={{ borderLeft: '2px solid #14b8a6', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {portal.roles.map((r) => (
@@ -259,6 +268,7 @@ export default function Landing() {
           <h2 style={{
             fontSize: 'clamp(1.6rem, 3vw, 2.1rem)',
             fontWeight: '800',
+            color: '#ffffff',
             lineHeight: 1.15,
             letterSpacing: '-0.02em',
             marginBottom: '10px',
@@ -293,7 +303,7 @@ export default function Landing() {
         <h2 style={{
           fontSize: 'clamp(1.6rem, 3vw, 2.1rem)',
           fontWeight: '800',
-          color: '#f1f3f9',
+          color: '#f8fafc',
           lineHeight: 1.15,
           letterSpacing: '-0.02em',
           marginBottom: '28px',
@@ -302,7 +312,7 @@ export default function Landing() {
           Replace the spreadsheets<br />and email chains
         </h2>
 
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }}>
           {COMPARISONS.map(([oldWay, newWay]) => (
             <div key={oldWay} style={{
               display: 'grid',
@@ -313,7 +323,7 @@ export default function Landing() {
               fontSize: '0.88rem',
             }}>
               <div style={{ color: '#94a3b8' }}>{oldWay}</div>
-              <div style={{ color: '#f1f3f9', fontWeight: '600' }}>{newWay}</div>
+              <div style={{ color: '#f8fafc', fontWeight: '600' }}>{newWay}</div>
             </div>
           ))}
         </div>
@@ -333,7 +343,7 @@ export default function Landing() {
           <h2 style={{
             fontSize: 'clamp(1.6rem, 3vw, 2.1rem)',
             fontWeight: '800',
-            color: '#f1f3f9',
+            color: '#f8fafc',
             lineHeight: 1.15,
             letterSpacing: '-0.02em',
             marginBottom: '12px',
@@ -351,39 +361,49 @@ export default function Landing() {
           </div>
         </div>
 
-        <div style={{
-          background: '#111326',
-          border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: '12px',
-          padding: '24px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '20px',
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
-        }}>
-          {/* Crisp QR Placeholder */}
+        <div
+          onClick={() => navigate('/about')}
+          style={{
+            background: '#111326',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '12px',
+            padding: '24px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
+            cursor: 'pointer',
+          }}
+        >
+          {/* Real Scannable QR Code -> /about */}
           <div style={{
-            width: '76px',
-            height: '76px',
+            width: '88px',
+            height: '88px',
             flexShrink: 0,
             borderRadius: '8px',
-            border: '1px solid rgba(255,255,255,0.15)',
-            backgroundImage: 'repeating-conic-gradient(#f1f3f9 0% 25%, #0d0e1a 0% 50%)',
-            backgroundSize: '14px 14px',
-          }} />
+            background: '#ffffff',
+            padding: '4px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+            {qrUrl ? (
+              <img src={qrUrl} alt="Scan for What is TalentTrack & About Team" style={{ width: '100%', height: '100%', display: 'block' }} />
+            ) : null}
+          </div>
           <div>
-            <div style={{ fontWeight: '700', fontSize: '0.98rem', color: '#f1f3f9' }}>Certificate verified</div>
-            <div style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '4px 0 10px' }}>Issued by your institution</div>
+            <div style={{ fontWeight: '700', fontSize: '0.98rem', color: '#f8fafc' }}>Scan to learn more</div>
+            <div style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '4px 0 10px' }}>What is TalentTrack &amp; About Team</div>
             <span style={{
               display: 'inline-block',
               padding: '3px 10px',
               borderRadius: '999px',
-              background: 'rgba(20, 184, 166, 0.15)',
-              color: '#5eead4',
+              background: 'rgba(16, 185, 129, 0.18)',
+              color: '#34d399',
               fontSize: '0.75rem',
               fontWeight: '700',
             }}>
-              Valid
+              Verified · Click or Scan
             </span>
           </div>
         </div>
@@ -395,6 +415,7 @@ export default function Landing() {
           <h2 style={{
             fontSize: 'clamp(1.4rem, 2.5vw, 1.85rem)',
             fontWeight: '800',
+            color: '#ffffff',
             lineHeight: 1.2,
             marginBottom: '8px',
             fontFamily: "'Syne', 'Inter', sans-serif",
@@ -440,7 +461,7 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer style={{ maxWidth: '1120px', margin: '0 auto', padding: '22px 24px', fontSize: '0.78rem', color: '#64748b' }}>
+      <footer style={{ maxWidth: '1120px', margin: '0 auto', padding: '22px 24px', fontSize: '0.78rem', color: '#94a3b8' }}>
         TalentTrack, a product of MTRX TECH.
       </footer>
     </div>

@@ -83,17 +83,17 @@ export default function ResetPasswordModal({ isOpen, onClose, addToast }) {
           overflow: 'hidden'
         }}
       >
-        <div className="modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-main)' }}>
-            <Lock size={20} style={{ color: 'var(--color-purple)' }} /> Reset Password
+        <div className="modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0, fontSize: '1.2rem', fontWeight: '800', color: '#f8fafc' }}>
+            <Lock size={20} style={{ color: '#a855f7' }} /> Reset Password
           </h2>
           <button
             className="icon-btn"
             onClick={onClose}
             style={{
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: 'var(--text-dim)',
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.15)',
+              color: '#e2e8f0',
               borderRadius: '10px',
               padding: '6px'
             }}
@@ -102,23 +102,23 @@ export default function ResetPasswordModal({ isOpen, onClose, addToast }) {
           </button>
         </div>
         
-        <div className="modal-body">
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '20px' }}>
+        <div className="modal-body" style={{ padding: '4px 0 0', color: '#f8fafc' }}>
+          <p style={{ color: '#cbd5e1', fontSize: '0.85rem', marginBottom: '20px', lineHeight: 1.5 }}>
             {step === 1 ? 'Enter your account email address to receive a secure OTP verification code.' : 'Enter the 6-digit OTP sent to your email and set your new password.'}
           </p>
 
           <form onSubmit={step === 1 ? handleRequestOtp : handleResetPassword}>
             <div className="input-group">
-              <label className="input-label">Email Address</label>
+              <label className="input-label" style={{ color: '#e2e8f0' }}>Email Address</label>
               <div style={{ position: 'relative' }}>
-                <Mail size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--text-faint)' }} />
+                <Mail size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: '#94a3b8' }} />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  style={{ paddingLeft: '36px', width: '100%' }}
+                  style={{ paddingLeft: '36px', width: '100%', background: '#13172b', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.15)' }}
                   disabled={step === 2}
                 />
               </div>
@@ -127,24 +127,24 @@ export default function ResetPasswordModal({ isOpen, onClose, addToast }) {
             {step === 2 && (
               <>
                 <div className="input-group">
-                  <label className="input-label">6-Digit OTP</label>
+                  <label className="input-label" style={{ color: '#e2e8f0' }}>6-Digit OTP</label>
                   <div style={{ position: 'relative' }}>
-                    <Key size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--text-faint)' }} />
+                    <Key size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: '#94a3b8' }} />
                     <input
                       type="text"
                       required
                       value={otp}
                       onChange={e => setOtp(e.target.value)}
                       placeholder="Enter verification code"
-                      style={{ paddingLeft: '36px', width: '100%' }}
+                      style={{ paddingLeft: '36px', width: '100%', background: '#13172b', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.15)' }}
                     />
                   </div>
                 </div>
 
                 <div className="input-group">
-                  <label className="input-label">New Password</label>
+                  <label className="input-label" style={{ color: '#e2e8f0' }}>New Password</label>
                   <div style={{ position: 'relative' }}>
-                    <Lock size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--text-faint)' }} />
+                    <Lock size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: '#94a3b8' }} />
                     <input
                       type="password"
                       required

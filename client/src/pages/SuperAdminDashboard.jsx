@@ -99,7 +99,18 @@ export default function SuperAdminDashboard() {
     try {
       const r = await apiFetch(`/superadmin/impersonate/${tenantId}`, { method: 'POST' });
       if (r.token) {
+        localStorage.setItem('talenttrack_token', r.token);
+        localStorage.setItem('talenttrack_tenant_id', r.tenantId || tenantId);
+        const payload = JSON.parse(atob(r.token.split('.')[1]));
+        localStorage.setItem('talenttrack_user', JSON.stringify({
+          id: payload.id,
+          name: payload.name || `${name} Admin`,
+          role: 'admin',
+          tenantId: r.tenantId || tenantId,
+          impersonatedBy: payload.impersonatedBy
+        }));
         addToast('info', 'Impersonation Active', `Now viewing ${name} as Admin`);
+        window.location.href = '/admin';
       }
     } catch (err) { addToast('error', 'Failed', err.message); }
   };
@@ -296,7 +307,7 @@ export default function SuperAdminDashboard() {
                   <Line 
                     data={{
                       labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-                      datasets: [{ label: 'ARR (₹)', data: [0, 0, 0, 0, 0, trends.currentARR], borderColor: 'var(--color-green)', tension: 0.1 }]
+                      datasets: [{ label: 'ARR (₹)', data: [0, 0, 0, 0, 0, trends.currentARR], borderColor: '#0d9488', backgroundColor: 'rgba(13, 148, 136, 0.1)', tension: 0.25 }]
                     }} 
                     options={{ maintainAspectRatio: false }} 
                   />
@@ -308,7 +319,7 @@ export default function SuperAdminDashboard() {
                   <Line 
                     data={{
                       labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-                      datasets: [{ label: 'Tenants', data: [0, 0, 0, 0, 0, trends.activeTenants], borderColor: 'var(--role-primary)', tension: 0.1 }]
+                      datasets: [{ label: 'Tenants', data: [0, 0, 0, 0, 0, trends.activeTenants], borderColor: '#dc2626', backgroundColor: 'rgba(220, 38, 38, 0.1)', tension: 0.25 }]
                     }} 
                     options={{ maintainAspectRatio: false }} 
                   />
