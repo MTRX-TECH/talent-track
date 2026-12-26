@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="hod">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOD Department Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['hod']);
+    if (user) {
+      let activeTab = 'overview';
+      let students = [], milestones = [], faculty = [];
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'HOD Department Portal',
+        navItems: [
+          { section: 'Department' },
+          { id: 'overview', label: 'Department Overview', icon: 'layout-dashboard' },
+          { id: 'staff', label: 'Staff Management', icon: 'users' },
+          { id: 'students', label: 'Student Reports', icon: 'graduation-cap' },
+          { id: 'milestones', label: 'Milestone Overview', icon: 'award' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function load() {
+        const [sR, mR, fR] = await Promise.all([
+          apiFetch('/students').catch(() => ({ students: [] })),
+          apiFetch('/milestones').catch(() => ({ milestones: [] })),
+          apiFetch('/faculty').catch(() => ({ faculty: [] }))
+        ]);
+        students = sR.students || []; milestones = mR.milestones || []; faculty = fR.faculty || [];
+        render();
+      }
+
+      function render() {
+        const avgPrs = students.length ? Math.round(students.reduce((a, s) => a + (s.placementReadinessScore || 0), 0) / students.length) : 0;
+        const atRisk = students.filter(s => (s.placementReadinessScore || 0) < 50).length;
+
+        if (activeTab === 'overview') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Department Overview</h1><p class="page-subtitle">${esc(user.departmentName || 'Department')} analytics &amp; readiness</p></div></div>
+            <div class="grid-cols-3 mb-24">
+              <div class="stat-card"><div class="stat-label">DEPT AVG PRS</div><div class="stat-value" style="color:var(--role-primary);">${avgPrs}/100</div></div>
+              <div class="stat-card"><div class="stat-label">TOTAL STUDENTS</div><div class="stat-value" style="color:var(--color-green);">${students.length}</div></div>
+              <div class="stat-card"><div class="stat-label">AT-RISK STUDENTS</div><div class="stat-value" style="color:var(--color-red);">${atRisk}</div></div>
+            </div>
+            <div class="grid-cols-2">
+              <div class="card"><div class="section-title mb-12">Milestone Pipeline</div><div class="flex justify-between py-20" style="padding:10px 0;"><span>Total Submitted</span><strong>${milestones.length}</strong></div><div class="flex justify-between py-20" style="padding:10px 0;"><span>Approved</span><strong style="color:var(--color-green);">${milestones.filter(m => m.status === 'APPROVED').length}</strong></div></div>
+              <div class="card"><div class="section-title mb-12">Faculty &amp; Mentors</div><div class="text-muted text-sm">${faculty.length ? `${faculty.length} staff members active.` : 'No faculty assigned to this department yet.'}</div></div>
+            </div>
+          `;
+        } else if (activeTab === 'staff') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Staff Management</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>${faculty.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.email)}</td><td><span class="badge badge-info">${esc(f.role)}</span></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No staff found</td></tr>'}</tbody></table></div></div>`;
+        } else if (activeTab === 'students') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Student Reports</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Name</th><th>Roll No</th><th>PRS</th></tr></thead><tbody>${students.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.rollNumber || '–')}</td><td><strong>${s.placementReadinessScore ?? 0}</strong></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No students found</td></tr>'}</tbody></table></div></div>`;
+        } else {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Milestone Overview</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Title</th><th>Category</th><th>Status</th></tr></thead><tbody>${milestones.map(m => `<tr><td>${esc(m.title)}</td><td>${esc(m.category)}</td><td><span class="badge badge-${m.status === 'APPROVED' ? 'success' : 'warning'}">${esc(m.status)}</span></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No milestones yet</td></tr>'}</tbody></table></div></div>`;
+        }
+        refreshIcons();
+      }
+      load();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="faculty">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, showToast, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['faculty']);
+    if (user) {
+      let activeTab = 'dashboard';
+      let materials = [], topics = [];
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'Faculty Portal',
+        navItems: [
+          { section: 'Teaching' },
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'materials', label: 'Class Materials', icon: 'book-open' },
+          { id: 'topics', label: 'Daily Topics', icon: 'clipboard-list' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function load() {
+        const [mR, tR] = await Promise.all([
+          apiFetch('/materials/faculty').catch(() => ({ materials: [] })),
+          apiFetch('/topics/faculty').catch(() => ({ topics: [] }))
+        ]);
+        materials = mR.materials || []; topics = tR.topics || [];
+        render();
+      }
+
+      function render() {
+        if (activeTab === 'dashboard') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Welcome back, Faculty</h1><p class="page-subtitle">Here is your daily overview.</p></div></div>
+            <div class="grid-cols-2">
+              <div class="stat-card"><div class="stat-label">TOTAL MATERIALS</div><div class="stat-value">${materials.length}</div></div>
+              <div class="stat-card"><div class="stat-label">TOPIC LOGS</div><div class="stat-value" style="color:var(--color-green);">${topics.length}</div></div>
+            </div>
+          `;
+        } else if (activeTab === 'materials') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Class Materials</h1></div><div class="materials-list">${materials.map(m => `<div class="card"><strong>${esc(m.title)}</strong><div class="text-muted text-sm mt-8">${esc(m.subject || m.description || '')}</div></div>`).join('') || '<div class="card text-muted">No materials uploaded yet</div>'}</div>`;
+        } else {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Daily Topics</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Subject</th><th>Topic</th><th>Date</th></tr></thead><tbody>${topics.map(t => `<tr><td>${esc(t.subject)}</td><td>${esc(t.topic)}</td><td>${new Date(t.createdAt).toLocaleDateString()}</td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No topic logs yet</td></tr>'}</tbody></table></div></div>`;
+        }
+        refreshIcons();
+      }
+      load();
+    }
+  </script>
+</body>
+</html>

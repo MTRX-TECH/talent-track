@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="superadmin">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="glass-card-login animate-fadein">
+      <div class="login-logo">T</div>
+      <h1 class="login-brand-title">TalentTrack</h1>
+      <p class="login-subtitle">Enterprise Campus Management &amp; Placement Intelligence Platform</p>
+
+      <div id="tt-portal-tabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;margin-bottom:14px;"></div>
+      <div id="tt-role-pills" style="display:grid;gap:8px;margin-bottom:22px;"></div>
+      <div id="tt-login-error" class="error-alert" style="display:none;"></div>
+
+      <form id="tt-login-form">
+        <div class="input-group">
+          <label class="input-label" id="tt-user-label">SUPERADMIN Username or Email</label>
+          <input id="tt-username" type="text" required placeholder="Enter username or email..." />
+        </div>
+        <div class="input-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label class="input-label" style="margin:0;">Account Password</label>
+            <button type="button" id="tt-forgot-btn" style="background:none;border:none;color:var(--role-primary);font-size:0.78rem;font-weight:600;cursor:pointer;">Forgot Password?</button>
+          </div>
+          <input id="tt-password" type="password" required placeholder="Enter password..." />
+        </div>
+        <button id="tt-submit-btn" type="submit" class="btn btn-primary btn-block" style="margin-top:8px;">Sign In to Enterprise Portal</button>
+      </form>
+
+      <div style="margin-top:22px;text-align:center;font-size:0.74rem;color:#94a3b8;display:flex;flex-direction:column;gap:6px;">
+        <div>Protected by Multi-Tenant Zero-Trust JWT Authentication</div>
+        <div>MTRX TECH · Enterprise Edition · <button type="button" id="tt-about-link" style="background:none;border:none;color:#cbd5e1;text-decoration:underline;cursor:pointer;font-size:0.74rem;">About Team</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiFetch, setToken } from '/js/api.js';
+    import { showToast, openTeamModal, refreshIcons } from '/js/layout.js';
+
+    const PORTALS = [
+      { id: 'admin', label: 'Administration', roles: [
+        { id: 'superadmin', label: 'Super Admin', icon: 'shield', desc: 'Platform level' },
+        { id: 'admin', label: 'Admin', icon: 'building', desc: 'Institution' },
+        { id: 'hod', label: 'HOD', icon: 'user-check', desc: 'Department head' }
+      ]},
+      { id: 'academics', label: 'Academics', roles: [
+        { id: 'mentor', label: 'Mentor', icon: 'users', desc: 'Student guide' },
+        { id: 'faculty', label: 'Faculty', icon: 'book-open', desc: 'Class materials' },
+        { id: 'student', label: 'Student', icon: 'graduation-cap', desc: 'Learner portal' }
+      ]},
+      { id: 'family', label: 'Family', roles: [
+        { id: 'parent', label: 'Parent', icon: 'heart', desc: 'Monitor progress' }
+      ]}
+    ];
+
+    let activePortal = 'admin';
+    let activeRole = 'superadmin';
+
+    function renderSelectors() {
+      document.documentElement.setAttribute('data-role', activeRole);
+      document.getElementById('tt-user-label').textContent = `${activeRole.toUpperCase()} Username or Email`;
+
+      const tabsEl = document.getElementById('tt-portal-tabs');
+      tabsEl.innerHTML = PORTALS.map(p => `
+        <button type="button" data-portal="${p.id}" style="padding:8px 10px;border-radius:9px;border:none;cursor:pointer;font-size:0.78rem;font-weight:${activePortal===p.id?'700':'500'};background:${activePortal===p.id?'var(--role-primary)':'transparent'};color:${activePortal===p.id?'#fff':'#94a3b8'};">
+          ${p.label}
+        </button>
+      `).join('');
+
+      const portalObj = PORTALS.find(p => p.id === activePortal);
+      const pillsEl = document.getElementById('tt-role-pills');
+      pillsEl.style.gridTemplateColumns = `repeat(${portalObj.roles.length}, 1fr)`;
+      pillsEl.innerHTML = portalObj.roles.map(r => `
+        <button type="button" class="role-tab ${activeRole===r.id?'active':''}" data-role="${r.id}" style="padding:10px 8px;">
+          <i data-lucide="${r.icon}" style="width:16px;height:16px;"></i>
+          <span>${r.label}</span>
+          <span style="font-size:0.62rem;opacity:0.7;">${r.desc}</span>
+        </button>
+      `).join('');
+
+      tabsEl.querySelectorAll('button').forEach(b => b.onclick = () => {
+        activePortal = b.dataset.portal;
+        activeRole = PORTALS.find(p => p.id === activePortal).roles[0].id;
+        renderSelectors();
+      });
+      pillsEl.querySelectorAll('button').forEach(b => b.onclick = () => {
+        activeRole = b.dataset.role;
+        renderSelectors();
+      });
+      refreshIcons();
+    }
+
+    renderSelectors();
+    document.getElementById('tt-about-link').onclick = () => openTeamModal();
+
+    document.getElementById('tt-forgot-btn').onclick = () => {
+      const m = document.createElement('div');
+      m.className = 'modal-overlay';
+      m.style.cssText = 'z-index:9999;background:rgba(4,6,14,0.85);backdrop-filter:blur(12px);';
+      m.innerHTML = `
+        <div class="modal-content animate-slideup" style="max-width:420px;background:#0d0e1a;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:24px;color:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.1);">
+            <h2 style="margin:0;font-size:1.15rem;font-weight:800;color:#f8fafc;">Reset Password</h2>
+            <button id="rp-close" class="icon-btn" style="background:rgba(255,255,255,0.08);color:#e2e8f0;border-color:rgba(255,255,255,0.15);">✕</button>
+          </div>
+          <p style="color:#cbd5e1;font-size:0.84rem;margin-bottom:16px;">Enter your account email address to receive an OTP verification code.</p>
+          <form id="rp-form">
+            <div class="input-group">
+              <label class="input-label" style="color:#e2e8f0;">Email Address</label>
+              <input id="rp-email" type="email" required placeholder="Enter your email" style="background:#13172b;color:#f8fafc;border-color:rgba(255,255,255,0.15);" />
+            </div>
+            <div id="rp-step2" style="display:none;">
+              <div class="input-group">
+                <label class="input-label" style="color:#e2e8f0;">6-Digit OTP</label>
+                <input id="rp-otp" type="text" placeholder="Enter OTP" style="background:#13172b;color:#f8fafc;border-color:rgba(255,255,255,0.15);" />
+              </div>
+              <div class="input-group">
+                <label class="input-label" style="color:#e2e8f0;">New Password</label>
+                <input id="rp-pass" type="password" placeholder="Min 6 characters" style="background:#13172b;color:#f8fafc;border-color:rgba(255,255,255,0.15);" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+              <button type="button" id="rp-cancel" class="btn btn-secondary">Cancel</button>
+              <button type="submit" id="rp-submit" class="btn btn-primary">Send OTP</button>
+            </div>
+          </form>
+        </div>
+      `;
+      let step = 1;
+      m.onclick = () => m.remove();
+      m.querySelector('.modal-content').onclick = e => e.stopPropagation();
+      m.querySelector('#rp-close').onclick = () => m.remove();
+      m.querySelector('#rp-cancel').onclick = () => m.remove();
+      m.querySelector('#rp-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const email = m.querySelector('#rp-email').value;
+        try {
+          if (step === 1) {
+            await apiFetch('/auth/request-otp', { method: 'POST', body: JSON.stringify({ email }) });
+            showToast('success', 'OTP Sent', 'Check your email for the verification code.');
+            step = 2;
+            m.querySelector('#rp-step2').style.display = 'block';
+            m.querySelector('#rp-submit').textContent = 'Reset Password';
+          } else {
+            const otp = m.querySelector('#rp-otp').value;
+            const newPassword = m.querySelector('#rp-pass').value;
+            await apiFetch('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, otp, newPassword }) });
+            showToast('success', 'Password Reset', 'You can now sign in with your new password.');
+            m.remove();
+          }
+        } catch (err) {
+          showToast('error', 'Failed', err.message);
+        }
+      };
+      document.body.appendChild(m);
+    };
+
+    document.getElementById('tt-login-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('tt-login-error');
+      const btn = document.getElementById('tt-submit-btn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const username = document.getElementById('tt-username').value;
+        const password = document.getElementById('tt-password').value;
+        const data = await apiFetch('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+        if (data.success && data.token) {
+          setToken(data.token);
+          localStorage.setItem('talenttrack_user', JSON.stringify(data.user));
+          localStorage.setItem('talenttrack_tenant_id', data.user.tenantId || 'tenant-rit');
+          window.location.href = `/${data.user.role}`;
+        }
+      } catch (err) {
+        errEl.textContent = err.message || 'Invalid credentials.';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Enterprise Portal';
+      }
+    };
+  </script>
+</body>
+</html>

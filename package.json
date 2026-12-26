@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "prod": "pm2 start ecosystem.config.js --env production",
-    "build": "npm install --prefix client && npm run build --prefix client"
+    "prod": "pm2 start ecosystem.config.js --env production"
   },
   "keywords": [
     "saas",

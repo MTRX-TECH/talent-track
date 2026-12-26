@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalentTrack Enterprise — Campus Placement & Milestone Intelligence Platform</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+</head>
+<body style="min-height:100vh;background:radial-gradient(circle at 50% 15%, rgba(20,184,166,0.08) 0%, #070810 55%);color:#f8fafc;font-family:'Inter',system-ui,-apple-system,sans-serif;">
+  <header style="max-width:1120px;margin:0 auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-weight:800;font-size:1.05rem;color:#f8fafc;letter-spacing:-0.02em;">TalentTrack</div>
+    <a href="/login" style="padding:8px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#111326;color:#f8fafc;font-weight:600;font-size:0.85rem;text-decoration:none;">Sign in</a>
+  </header>
+
+  <section style="max-width:1120px;margin:0 auto;padding:36px 24px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:48px;align-items:center;">
+    <div>
+      <h1 style="font-size:clamp(2.2rem,4.2vw,3.35rem);font-weight:800;line-height:1.08;letter-spacing:-0.03em;color:#f8fafc;margin-bottom:20px;font-family:'Syne','Inter',sans-serif;">
+        Every student<br />milestone, skill,<br />and career goal<br />in one place
+      </h1>
+      <p style="font-size:1rem;line-height:1.6;color:#94a3b8;max-width:460px;margin-bottom:28px;">
+        One unified campus platform for students, faculty, mentors, HODs, administrators and parents. Track daily learning, verified milestones, assessments, internships and placements together.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <a href="/login" style="padding:12px 20px;border-radius:8px;background:#14b8a6;color:#070810;font-weight:700;font-size:0.9rem;text-decoration:none;">Sign in to your portal</a>
+        <a href="#placement-flow" style="padding:12px 20px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#111326;color:#f8fafc;font-weight:600;font-size:0.9rem;text-decoration:none;">See how TalentTrack works</a>
+      </div>
+    </div>
+
+    <div style="background:#111326;border-radius:14px;border:1px solid rgba(255,255,255,0.1);box-shadow:0 20px 50px rgba(0,0,0,0.5);padding:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;">
+        <div>
+          <div style="font-weight:700;font-size:0.95rem;color:#f8fafc;">Sample student</div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">Campus &amp; Career Readiness</div>
+        </div>
+        <div style="font-size:2.25rem;font-weight:800;color:#2dd4bf;line-height:1;">72</div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#cbd5e1;margin-bottom:6px;"><span>Verified milestones</span><span style="font-weight:600;color:#94a3b8;">80%</span></div>
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;"><div style="width:80%;height:100%;background:#14b8a6;border-radius:999px;"></div></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#cbd5e1;margin-bottom:6px;"><span>Class &amp; topic mastery</span><span style="font-weight:600;color:#94a3b8;">74%</span></div>
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;"><div style="width:74%;height:100%;background:#14b8a6;border-radius:999px;"></div></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#cbd5e1;margin-bottom:6px;"><span>Assessments &amp; badges</span><span style="font-weight:600;color:#94a3b8;">68%</span></div>
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;"><div style="width:68%;height:100%;background:#60a5fa;border-radius:999px;"></div></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#cbd5e1;margin-bottom:6px;"><span>Internships &amp; drives</span><span style="font-weight:600;color:#94a3b8;">35%</span></div>
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;"><div style="width:35%;height:100%;background:#fbbf24;border-radius:999px;"></div></div>
+      </div>
+      <div style="margin-top:18px;padding:12px 14px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.28);color:#fcd34d;font-size:0.78rem;line-height:1.5;">
+        Needs attention: no internship logged. Mentor can assign a follow-up.
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1120px;margin:0 auto;padding:48px 24px 72px;">
+    <h2 style="font-size:clamp(1.6rem,3vw,2.1rem);font-weight:800;color:#f8fafc;line-height:1.15;letter-spacing:-0.02em;margin-bottom:10px;font-family:'Syne','Inter',sans-serif;">
+      Sign in through the portal<br />that fits your role
+    </h2>
+    <p style="font-size:0.92rem;color:#94a3b8;margin-bottom:32px;max-width:520px;">
+      Every role sees its own dashboard. Each institution's data stays separate from every other.
+    </p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;">
+      <a href="/login" style="text-decoration:none;background:#111326;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:24px;display:block;">
+        <div style="font-weight:700;font-size:1.05rem;color:#f8fafc;margin-bottom:6px;">Administration</div>
+        <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:18px;line-height:1.5;">Run the institution and oversee departments.</div>
+        <div style="border-left:2px solid #14b8a6;padding-left:14px;display:flex;flex-direction:column;gap:10px;font-size:0.86rem;font-weight:600;color:#e2e8f0;">
+          <div>Super Admin</div><div>Admin</div><div>HOD</div>
+        </div>
+      </a>
+      <a href="/login" style="text-decoration:none;background:#111326;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:24px;display:block;">
+        <div style="font-weight:700;font-size:1.05rem;color:#f8fafc;margin-bottom:6px;">Academics</div>
+        <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:18px;line-height:1.5;">Teach, mentor and build a career record.</div>
+        <div style="border-left:2px solid #14b8a6;padding-left:14px;display:flex;flex-direction:column;gap:10px;font-size:0.86rem;font-weight:600;color:#e2e8f0;">
+          <div>Mentor</div><div>Faculty</div><div>Student</div>
+        </div>
+      </a>
+      <a href="/login" style="text-decoration:none;background:#111326;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:24px;display:block;">
+        <div style="font-weight:700;font-size:1.05rem;color:#f8fafc;margin-bottom:6px;">Family</div>
+        <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:18px;line-height:1.5;">Follow a ward's progress and message the mentor.</div>
+        <div style="border-left:2px solid #14b8a6;padding-left:14px;display:flex;flex-direction:column;gap:10px;font-size:0.86rem;font-weight:600;color:#e2e8f0;">
+          <div>Parent</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section id="placement-flow" style="background:#0f1a2b;color:#f8fafc;padding:72px 24px;">
+    <div style="max-width:1120px;margin:0 auto;">
+      <h2 style="font-size:clamp(1.6rem,3vw,2.1rem);font-weight:800;color:#ffffff;line-height:1.15;letter-spacing:-0.02em;margin-bottom:10px;font-family:'Syne','Inter',sans-serif;">
+        From first semester<br />to final offer
+      </h2>
+      <p style="font-size:0.92rem;color:#94a3b8;margin-bottom:36px;max-width:520px;">
+        Academic tracking, mentor guidance, assessments and campus drives connected in one continuous record.
+      </p>
+      <div style="height:1px;background:#d97706;opacity:0.7;margin-bottom:28px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;">
+        <div><div style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin-bottom:8px;">1</div><div style="font-size:0.98rem;font-weight:700;color:#ffffff;margin-bottom:6px;">Learn</div><div style="font-size:0.8rem;color:#94a3b8;line-height:1.5;">Faculty share materials and log daily class topics.</div></div>
+        <div><div style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin-bottom:8px;">2</div><div style="font-size:0.98rem;font-weight:700;color:#ffffff;margin-bottom:6px;">Track</div><div style="font-size:0.8rem;color:#94a3b8;line-height:1.5;">AI matches student logs to class topics automatically.</div></div>
+        <div><div style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin-bottom:8px;">3</div><div style="font-size:0.98rem;font-weight:700;color:#ffffff;margin-bottom:6px;">Verify</div><div style="font-size:0.8rem;color:#94a3b8;line-height:1.5;">Students submit milestones and earn digital badges.</div></div>
+        <div><div style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin-bottom:8px;">4</div><div style="font-size:0.98rem;font-weight:700;color:#ffffff;margin-bottom:6px;">Assess</div><div style="font-size:0.8rem;color:#94a3b8;line-height:1.5;">Run institutional tests and build ATS-ready resumes.</div></div>
+        <div><div style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin-bottom:8px;">5</div><div style="font-size:0.98rem;font-weight:700;color:#ffffff;margin-bottom:6px;">Guide</div><div style="font-size:0.8rem;color:#94a3b8;line-height:1.5;">Mentors and parents track progress in real time.</div></div>
+        <div><div style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin-bottom:8px;">6</div><div style="font-size:0.98rem;font-weight:700;color:#ffffff;margin-bottom:6px;">Place</div><div style="font-size:0.8rem;color:#94a3b8;line-height:1.5;">Eligible students apply to drives and track offers.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1120px;margin:0 auto;padding:72px 24px 48px;">
+    <h2 style="font-size:clamp(1.6rem,3vw,2.1rem);font-weight:800;color:#f8fafc;line-height:1.15;letter-spacing:-0.02em;margin-bottom:28px;font-family:'Syne','Inter',sans-serif;">
+      Replace the spreadsheets<br />and email chains
+    </h2>
+    <div style="border-top:1px solid rgba(255,255,255,0.12);">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:0.88rem;"><div style="color:#94a3b8;">Student records &amp; milestones in spreadsheets</div><div style="color:#f8fafc;font-weight:600;">One verified record per student, shared by every role</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:0.88rem;"><div style="color:#94a3b8;">Manual attendance and syllabus topic tracking</div><div style="color:#f8fafc;font-weight:600;">Daily topics matched to class materials with AI help</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:0.88rem;"><div style="color:#94a3b8;">Disconnected parents asking for updates</div><div style="color:#f8fafc;font-weight:600;">Live milestones, assessments, placements &amp; mentor chat</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:0.88rem;"><div style="color:#94a3b8;">Unverified certificates and static resumes</div><div style="color:#f8fafc;font-weight:600;">Digital badges, ATS resume scoring &amp; QR-verified certificates</div></div>
+    </div>
+  </section>
+
+  <section style="max-width:1120px;margin:0 auto;padding:32px 24px 72px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;align-items:center;">
+    <div>
+      <h2 style="font-size:clamp(1.6rem,3vw,2.1rem);font-weight:800;color:#f8fafc;line-height:1.15;letter-spacing:-0.02em;margin-bottom:12px;font-family:'Syne','Inter',sans-serif;">
+        Certificates anyone can<br />check in seconds
+      </h2>
+      <p style="font-size:0.9rem;color:#94a3b8;line-height:1.6;margin-bottom:20px;">
+        Each certificate carries a QR code that opens a public verification page. Recruiters confirm it without logging in.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:0.86rem;color:#cbd5e1;">
+        <div>Resume ATS scanning and an AI career assistant for students</div>
+        <div>Bulk Excel import, audit logs and a Cmd+K command palette for admins</div>
+        <div>Role-based access, rate limiting and sanitised inputs on every request</div>
+      </div>
+    </div>
+    <a href="/about" style="text-decoration:none;background:#111326;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:24px;display:flex;align-items:center;gap:20px;box-shadow:0 10px 30px rgba(0,0,0,0.35);">
+      <div style="width:88px;height:88px;flex-shrink:0;border-radius:8px;background:#ffffff;padding:4px;display:flex;align-items:center;justify-content:center;">
+        <img id="tt-landing-qr" alt="Scan for What is TalentTrack & About Team" style="width:100%;height:100%;display:block;" />
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:0.98rem;color:#f8fafc;">Scan to learn more</div>
+        <div style="font-size:0.8rem;color:#94a3b8;margin:4px 0 10px;">What is TalentTrack &amp; About Team</div>
+        <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.18);color:#34d399;font-size:0.75rem;font-weight:700;">Verified · Click or Scan</span>
+      </div>
+    </a>
+  </section>
+
+  <section style="background:#0f1a2b;color:#ffffff;padding:56px 24px;">
+    <div style="max-width:1120px;margin:0 auto;">
+      <h2 style="font-size:clamp(1.4rem,2.5vw,1.85rem);font-weight:800;color:#ffffff;line-height:1.2;margin-bottom:8px;font-family:'Syne','Inter',sans-serif;">
+        Bring your campus onto<br />one platform
+      </h2>
+      <p style="font-size:0.9rem;color:#94a3b8;margin-bottom:22px;">Ready to try it with your institution?</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="/login" style="padding:10px 18px;border-radius:8px;background:#e6a100;color:#0f172a;font-weight:700;font-size:0.86rem;text-decoration:none;">Request a demo</a>
+        <a href="/login" style="padding:10px 18px;border-radius:8px;border:1px solid #475569;color:#ffffff;font-weight:600;font-size:0.86rem;text-decoration:none;">Sign in</a>
+      </div>
+    </div>
+  </section>
+
+  <footer style="max-width:1120px;margin:0 auto;padding:22px 24px;font-size:0.78rem;color:#94a3b8;">
+    TalentTrack, a product of MTRX TECH.
+  </footer>
+
+  <script>
+    if (window.QRCode) {
+      QRCode.toDataURL(window.location.origin + '/about', { width: 160, margin: 1, color: { dark: '#0f172a', light: '#ffffff' } }, function (err, url) {
+        if (!err && url) document.getElementById('tt-landing-qr').src = url;
+      });
+    }
+  </script>
+</body>
+</html>

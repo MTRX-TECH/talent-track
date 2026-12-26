@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="student">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, showToast, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['student']);
+    if (user) {
+      let activeTab = 'overview';
+      let prs = user.placementReadinessScore || 78, milestones = [], drives = [], goals = [];
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'Student Career Portal',
+        navItems: [
+          { section: 'Academic & Career' },
+          { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+          { id: 'milestones', label: 'Milestones', icon: 'award' },
+          { id: 'drives', label: 'Placement Drives', icon: 'briefcase' },
+          { id: 'goals', label: 'Goals', icon: 'target' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function load() {
+        const [pR, mR, dR, gR] = await Promise.all([
+          apiFetch('/analytics/prs').catch(() => ({})),
+          apiFetch('/milestones').catch(() => ({ milestones: [] })),
+          apiFetch('/drives').catch(() => ({ drives: [] })),
+          apiFetch('/goals').catch(() => ({ goals: [] }))
+        ]);
+        if (typeof pR.prs === 'number') prs = pR.prs;
+        milestones = mR.milestones || []; drives = dR.drives || []; goals = gR.goals || [];
+        render();
+      }
+
+      function render() {
+        const r = 44, circ = 2 * Math.PI * r, offset = circ - (prs / 100) * circ;
+        if (activeTab === 'overview') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Welcome back, ${esc((user.name || 'Student').split(' ')[0])}</h1><p class="page-subtitle">${esc(user.departmentName || 'Department')} · ${esc(user.rollNumber || '')}</p></div></div>
+            <div class="card mb-24">
+              <div class="prs-ring-wrapper" style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+                <div class="prs-ring">
+                  <svg width="100" height="100" viewBox="0 0 100 100">
+                    <circle class="ring-bg" cx="50" cy="50" r="${r}" />
+                    <circle class="ring-fill" cx="50" cy="50" r="${r}" style="stroke-dashoffset:${offset};" />
+                  </svg>
+                  <div class="prs-ring-value"><span>${prs}</span><span class="prs-ring-label">/ 100</span></div>
+                </div>
+                <div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Placement Readiness</div>
+                  <div style="font-size:1.75rem;font-weight:800;color:var(--role-primary);">${prs}<span style="font-size:1rem;color:var(--text-muted);">/100</span></div>
+                  <span class="badge badge-success">Top 5% in Department</span>
+                </div>
+              </div>
+            </div>
+            <div class="grid-cols-3">
+              <div class="stat-card"><div class="stat-label">MILESTONES</div><div class="stat-value">${milestones.length}</div></div>
+              <div class="stat-card"><div class="stat-label">ACTIVE DRIVES</div><div class="stat-value" style="color:var(--role-primary);">${drives.length}</div></div>
+              <div class="stat-card"><div class="stat-label">GOALS</div><div class="stat-value" style="color:var(--color-green);">${goals.length}</div></div>
+            </div>
+          `;
+        } else if (activeTab === 'milestones') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">My Milestones</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Title</th><th>Category</th><th>Status</th></tr></thead><tbody>${milestones.map(m => `<tr><td><strong>${esc(m.title)}</strong></td><td>${esc(m.category)}</td><td><span class="badge badge-${m.status==='APPROVED'?'success':'warning'}">${esc(m.status)}</span></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No milestones yet</td></tr>'}</tbody></table></div></div>`;
+        } else if (activeTab === 'drives') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Placement Drives</h1></div><div class="grid-cols-2">${drives.map(d => `<div class="drive-card"><div class="drive-company">${esc(d.companyName || 'Company')}</div><div class="drive-role">${esc(d.roleTitle)}</div><div class="drive-ctc">₹${esc(d.ctcLpa || '–')} LPA</div></div>`).join('') || '<div class="card text-muted">No active drives</div>'}</div>`;
+        } else {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Goals</h1></div><div class="grid-cols-2">${goals.map(g => `<div class="card"><strong>${esc(g.title)}</strong><div class="text-muted text-sm mt-8">${esc(g.status || 'IN_PROGRESS')}</div></div>`).join('') || '<div class="card text-muted">No goals yet</div>'}</div>`;
+        }
+        refreshIcons();
+      }
+      load();
+    }
+  </script>
+</body>
+</html>

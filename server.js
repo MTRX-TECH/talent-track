@@ -42,7 +42,18 @@ const globalLimiter = rateLimit({
 app.use(globalLimiter);
 
 // 2. HTTP Header Security
-app.use(helmet()); // Uses strict defaults including CSP
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      imgSrc: ["'self'", "data:", "blob:"],
+      connectSrc: ["'self'"]
+    }
+  }
+}));
 
 // 3. Prevent NoSQL Injection
 app.use(mongoSanitize());
@@ -124,29 +135,26 @@ const dbGate = async (req, res, next) => {
 app.use('/api/v1/gw', gatewayGuard, dbGate, apiRoutes);
 app.use('/api', gatewayGuard, dbGate, apiRoutes);
 
-// Serve React Static Assets (MERN Stack Build)
-const reactDistPath = path.join(__dirname, 'client', 'dist');
-app.use(express.static(reactDistPath));
-app.use(express.static(__dirname));
+// Serve Vanilla HTML/CSS/JS Static Frontend (public/)
+const publicPath = path.join(__dirname, 'public');
+app.use(express.static(publicPath));
 
-// React SPA Route Fallback
+const pageRoutes = ['about', 'login', 'superadmin', 'admin', 'hod', 'mentor', 'faculty', 'student', 'parent'];
+pageRoutes.forEach((route) => {
+  app.get(`/${route}`, (req, res) => {
+    res.sendFile(path.join(publicPath, `${route}.html`));
+  });
+  app.get(`/${route}/*`, (req, res) => {
+    res.sendFile(path.join(publicPath, `${route}.html`));
+  });
+});
+
+// Root & Fallback
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api')) {
     return res.status(404).json({ success: false, message: 'API Endpoint not found.' });
   }
-  const indexPath = path.join(reactDistPath, 'index.html');
-  res.sendFile(indexPath, (err) => {
-    if (err) {
-      res.status(500).send(`
-        <div style="font-family: system-ui, sans-serif; padding: 40px; text-align: center;">
-          <h2>⚠️ Frontend Build Missing</h2>
-          <p>The React SPA could not be found at <code>client/dist/index.html</code>.</p>
-          <p>If you are deploying this application, ensure your build script runs:<br/><br/>
-          <code>npm install --prefix client && npm run build --prefix client</code></p>
-        </div>
-      `);
-    }
-  });
+  res.sendFile(path.join(publicPath, 'index.html'));
 });
 
 app.listen(PORT, () => {

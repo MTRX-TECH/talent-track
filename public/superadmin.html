@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="superadmin">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, showToast, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['superadmin']);
+    if (user) {
+      let activeTab = 'overview';
+      let tenants = [], auditLogs = [], trends = { currentARR: 0, activeTenants: 0 };
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'Super Admin Control Plane',
+        navItems: [
+          { section: 'Platform' },
+          { id: 'overview', label: 'Platform Hub', icon: 'layout-dashboard' },
+          { id: 'tenants', label: 'All Institutions', icon: 'building' },
+          { id: 'analytics', label: 'Global Analytics', icon: 'bar-chart-3' },
+          { id: 'audit', label: 'Audit Logs', icon: 'shield-check' },
+          { id: 'settings', label: 'Platform Settings', icon: 'settings' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function loadData() {
+        try {
+          const [tRes, aRes, trRes] = await Promise.all([
+            apiFetch('/superadmin/tenants').catch(() => ({ tenants: [] })),
+            apiFetch('/superadmin/logs/audit').catch(() => ({ logs: [] })),
+            apiFetch('/superadmin/analytics/trends').catch(() => ({ trends: { currentARR: 0, activeTenants: 0 } }))
+          ]);
+          tenants = tRes.tenants || [];
+          auditLogs = aRes.logs || [];
+          trends = trRes.trends || trends;
+          render();
+        } catch (err) { showToast('error', 'Load Failed', err.message); }
+      }
+
+      function render() {
+        const activeCount = tenants.filter(t => (t.subscription?.status || 'ACTIVE') === 'ACTIVE').length;
+        const lockedCount = tenants.filter(t => ['LOCKED', 'DISABLED'].includes(t.subscription?.status)).length;
+        const arr = tenants.filter(t => t.subscription?.status === 'ACTIVE').reduce((s, t) => s + (t.subscription?.plan === 'Enterprise Gold' ? 1200000 : 400000), 0);
+
+        if (activeTab === 'overview') {
+          content.innerHTML = `
+            <div class="page-header">
+              <div><h1 class="page-title">Platform Hub</h1><p class="page-subtitle">Global multi-tenant telemetry &amp; infrastructure overview</p></div>
+            </div>
+            <div class="grid-cols-4 mb-24">
+              <div class="stat-card"><div class="stat-label">PLATFORM ARR</div><div class="stat-value" style="color:var(--color-green);">₹${(arr / 100000).toFixed(1)}L</div></div>
+              <div class="stat-card"><div class="stat-label">ACTIVE INSTITUTIONS</div><div class="stat-value" style="color:var(--role-primary);">${activeCount}</div></div>
+              <div class="stat-card"><div class="stat-label">LOCKED / DISABLED</div><div class="stat-value" style="color:var(--color-red);">${lockedCount}</div></div>
+              <div class="stat-card"><div class="stat-label">AUDIT EVENTS</div><div class="stat-value" style="color:var(--color-teal);">${auditLogs.length}</div></div>
+            </div>
+            <div class="grid-cols-2">
+              <div class="card">
+                <div class="section-title mb-16">System Health &amp; Infrastructure</div>
+                <div class="flex justify-between py-20" style="border-bottom:1px solid var(--card-border);padding:12px 0;"><span class="text-muted">Primary DB Connection</span><span class="badge badge-success">MONGODB ATLAS (ONLINE)</span></div>
+                <div class="flex justify-between py-20" style="padding:12px 0;"><span class="text-muted">Global API Latency</span><span style="color:var(--color-green);font-weight:700;">42ms</span></div>
+              </div>
+              <div class="card">
+                <div class="section-title mb-16">Security Signals (24h)</div>
+                <div class="flex justify-between" style="border-bottom:1px solid var(--card-border);padding:12px 0;"><span class="text-muted">Failed Auth Attempts</span><span style="color:var(--color-amber);font-weight:700;">${auditLogs.filter(l => l.action === 'AUTH_FAILED').length}</span></div>
+                <div class="flex justify-between" style="padding:12px 0;"><span class="text-muted">Impersonation Sessions</span><span style="color:var(--role-primary);font-weight:700;">${auditLogs.filter(l => l.viaImpersonation).length}</span></div>
+              </div>
+            </div>
+          `;
+        } else if (activeTab === 'tenants') {
+          content.innerHTML = `
+            <div class="page-header">
+              <div><h1 class="page-title">All Institutions</h1><p class="page-subtitle">Manage tenant subscriptions and support impersonation</p></div>
+            </div>
+            <div class="card card-flush">
+              <div class="table-wrapper">
+                <table>
+                  <thead><tr><th>Institution</th><th>Slug</th><th>Plan</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    ${tenants.map(t => {
+                      const st = t.subscription?.status || 'ACTIVE';
+                      return `<tr>
+                        <td><strong>${esc(t.name)}</strong></td>
+                        <td class="mono">${esc(t.slug || t._id)}</td>
+                        <td>${esc(t.subscription?.plan || 'Standard')}</td>
+                        <td><span class="badge badge-${st === 'ACTIVE' ? 'success' : 'danger'}">${esc(st)}</span></td>
+                        <td><button class="btn btn-ghost btn-sm tt-imp-btn" data-id="${esc(t.slug || t._id)}" data-name="${esc(t.name)}">Impersonate</button></td>
+                      </tr>`;
+                    }).join('') || '<tr><td colspan="5" class="text-center text-muted">No institutions found</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+          content.querySelectorAll('.tt-imp-btn').forEach(b => b.onclick = async () => {
+            try {
+              const r = await apiFetch(`/superadmin/impersonate/${b.dataset.id}`, { method: 'POST' });
+              if (r.token) {
+                localStorage.setItem('talenttrack_token', r.token);
+                localStorage.setItem('talenttrack_tenant_id', r.tenantId || b.dataset.id);
+                const payload = JSON.parse(atob(r.token.split('.')[1]));
+                localStorage.setItem('talenttrack_user', JSON.stringify({ id: payload.id, name: payload.name, role: 'admin', tenantId: r.tenantId || b.dataset.id }));
+                window.location.href = '/admin';
+              }
+            } catch (err) { showToast('error', 'Failed', err.message); }
+          });
+        } else if (activeTab === 'analytics') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Global Analytics</h1></div></div>
+            <div class="grid-cols-2">
+              <div class="card"><div class="section-title mb-12">ARR Trends</div><canvas id="tt-arr-chart" height="160"></canvas></div>
+              <div class="card"><div class="section-title mb-12">Active Tenants</div><canvas id="tt-tenant-chart" height="160"></canvas></div>
+            </div>
+          `;
+          if (window.Chart) {
+            new Chart(document.getElementById('tt-arr-chart'), { type: 'line', data: { labels: ['M1','M2','M3','M4','M5','Now'], datasets: [{ label: 'ARR (₹)', data: [0,0,0,0,0,arr], borderColor: '#0d9488', tension: 0.25 }] } });
+            new Chart(document.getElementById('tt-tenant-chart'), { type: 'line', data: { labels: ['M1','M2','M3','M4','M5','Now'], datasets: [{ label: 'Tenants', data: [0,0,0,0,0,activeCount], borderColor: '#dc2626', tension: 0.25 }] } });
+          }
+        } else if (activeTab === 'audit') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Audit Logs</h1></div></div>
+            <div class="card card-flush"><div class="table-wrapper"><table>
+              <thead><tr><th>Action</th><th>Actor</th><th>Tenant</th><th>Time</th></tr></thead>
+              <tbody>${auditLogs.slice(0, 30).map(l => `<tr><td><span class="badge badge-info">${esc(l.action)}</span></td><td>${esc(l.actorEmail || l.actorId || 'System')}</td><td>${esc(l.tenantId || 'global')}</td><td>${new Date(l.createdAt).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">No audit logs yet</td></tr>'}</tbody>
+            </table></div></div>
+          `;
+        } else {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Platform Settings</h1></div></div>
+            <div class="card" style="max-width:520px;">
+              <label style="display:flex;align-items:center;gap:12px;cursor:pointer;">
+                <input type="checkbox" id="tt-maint-chk" />
+                <span>Enable Maintenance Mode (Blocks non-superadmin logins)</span>
+              </label>
+              <button id="tt-save-settings" class="btn btn-primary mt-16" style="width:fit-content;">Save Settings</button>
+            </div>
+          `;
+          document.getElementById('tt-save-settings').onclick = async () => {
+            try {
+              await apiFetch('/superadmin/settings', { method: 'PUT', body: JSON.stringify({ maintenanceMode: document.getElementById('tt-maint-chk').checked }) });
+              showToast('success', 'Saved', 'Platform settings updated.');
+            } catch (err) { showToast('error', 'Failed', err.message); }
+          };
+        }
+        refreshIcons();
+      }
+      loadData();
+    }
+  </script>
+</body>
+</html>

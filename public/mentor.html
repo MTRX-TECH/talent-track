@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="mentor">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Mentor Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, showToast, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['mentor']);
+    if (user) {
+      let activeTab = 'dashboard';
+      let milestones = [], students = [], queries = [];
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'Faculty Mentor Portal',
+        navItems: [
+          { section: 'Mentorship' },
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'queue', label: 'Verification Queue', icon: 'check-circle' },
+          { id: 'students', label: 'My Students', icon: 'users' },
+          { id: 'queries', label: 'Parent Queries', icon: 'message-square' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function load() {
+        const [mR, sR, qR] = await Promise.all([
+          apiFetch('/milestones').catch(() => ({ milestones: [] })),
+          apiFetch('/students').catch(() => ({ students: [] })),
+          apiFetch('/mentor/parent-queries').catch(() => ({ queries: [] }))
+        ]);
+        milestones = mR.milestones || []; students = sR.students || []; queries = qR.queries || [];
+        render();
+      }
+
+      function render() {
+        const pending = milestones.filter(m => m.status === 'PENDING');
+        const approved = milestones.filter(m => m.status === 'APPROVED');
+
+        if (activeTab === 'dashboard' || activeTab === 'queue') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Faculty Mentor Portal</h1><p class="page-subtitle">Review student milestones, internships &amp; parent messages</p></div></div>
+            <div class="grid-cols-3 mb-24">
+              <div class="stat-card"><div class="stat-label">PENDING REVIEWS</div><div class="stat-value" style="color:var(--color-amber);">${pending.length}</div></div>
+              <div class="stat-card"><div class="stat-label">APPROVED</div><div class="stat-value" style="color:var(--color-green);">${approved.length}</div></div>
+              <div class="stat-card"><div class="stat-label">STUDENTS ASSIGNED</div><div class="stat-value" style="color:var(--role-primary);">${students.length}</div></div>
+            </div>
+            <div class="card card-flush">
+              <div class="table-wrapper"><table>
+                <thead><tr><th>Milestone</th><th>Category</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>${milestones.map(m => `<tr><td><strong>${esc(m.title)}</strong></td><td>${esc(m.category)}</td><td><span class="badge badge-${m.status==='APPROVED'?'success':'warning'}">${esc(m.status)}</span></td><td>${m.status==='PENDING'?`<button class="btn btn-success btn-sm tt-verify" data-id="${esc(m._id)}">Approve</button>`:'–'}</td></tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">No milestone submissions yet</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          `;
+          content.querySelectorAll('.tt-verify').forEach(b => b.onclick = async () => {
+            try {
+              await apiFetch(`/milestones/${b.dataset.id}/verify`, { method: 'PUT', body: JSON.stringify({ status: 'APPROVED' }) });
+              showToast('success', 'Approved', 'Milestone verified.');
+              load();
+            } catch (err) { showToast('error', 'Failed', err.message); }
+          });
+        } else if (activeTab === 'students') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">My Students</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Name</th><th>Email</th><th>PRS</th></tr></thead><tbody>${students.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.email)}</td><td><strong>${s.placementReadinessScore ?? 0}</strong></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No students assigned yet</td></tr>'}</tbody></table></div></div>`;
+        } else {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Parent Queries</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Subject</th><th>Message</th><th>Status</th></tr></thead><tbody>${queries.map(q => `<tr><td><strong>${esc(q.subject)}</strong></td><td>${esc(q.message)}</td><td><span class="badge badge-info">${esc(q.status || 'OPEN')}</span></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No parent queries yet</td></tr>'}</tbody></table></div></div>`;
+        }
+        refreshIcons();
+      }
+      load();
+    }
+  </script>
+</body>
+</html>

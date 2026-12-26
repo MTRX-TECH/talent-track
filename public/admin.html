@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="admin">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Institution Admin Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, showToast, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['admin']);
+    if (user) {
+      let activeTab = 'dashboard';
+      let drives = [], companies = [], offers = [], students = [];
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'Institution Admin Portal',
+        navItems: [
+          { section: 'Overview' },
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'drives', label: 'Placement Drives', icon: 'briefcase' },
+          { id: 'companies', label: 'Companies', icon: 'building' },
+          { id: 'offers', label: 'Offers', icon: 'file-text' },
+          { id: 'students', label: 'Students', icon: 'users' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function load() {
+        const [dR, cR, oR, sR] = await Promise.all([
+          apiFetch('/drives').catch(() => ({ drives: [] })),
+          apiFetch('/companies').catch(() => ({ companies: [] })),
+          apiFetch('/offers').catch(() => ({ offers: [] })),
+          apiFetch('/students').catch(() => ({ students: [] }))
+        ]);
+        drives = dR.drives || []; companies = cR.companies || []; offers = oR.offers || []; students = sR.students || [];
+        render();
+      }
+
+      function render() {
+        if (activeTab === 'dashboard' || activeTab === 'drives') {
+          content.innerHTML = `
+            <div class="page-header">
+              <div><h1 class="page-title">Institution Admin Portal</h1><p class="page-subtitle">Placement drives, partner companies &amp; campus readiness</p></div>
+            </div>
+            <div class="grid-cols-4 mb-24">
+              <div class="stat-card"><div class="stat-label">ACTIVE DRIVES</div><div class="stat-value" style="color:var(--role-primary);">${drives.length}</div></div>
+              <div class="stat-card"><div class="stat-label">PARTNER COMPANIES</div><div class="stat-value" style="color:var(--color-purple);">${companies.length}</div></div>
+              <div class="stat-card"><div class="stat-label">OFFERS ISSUED</div><div class="stat-value" style="color:var(--color-green);">${offers.length}</div></div>
+              <div class="stat-card"><div class="stat-label">STUDENTS</div><div class="stat-value" style="color:var(--color-amber);">${students.length}</div></div>
+            </div>
+            <div class="card card-flush">
+              <div class="table-wrapper"><table>
+                <thead><tr><th>Company</th><th>Role</th><th>CTC</th><th>Deadline</th><th>Status</th></tr></thead>
+                <tbody>${drives.map(d => `<tr><td><strong>${esc(d.companyName || 'Partner')}</strong></td><td>${esc(d.roleTitle)}</td><td style="color:var(--color-green);font-weight:700;">₹${esc(d.ctcLpa || d.ctc || '–')} LPA</td><td>${d.deadline ? new Date(d.deadline).toLocaleDateString() : '–'}</td><td><span class="badge badge-success">${esc(d.status || 'ACTIVE')}</span></td></tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted">No placement drives yet</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          `;
+        } else if (activeTab === 'companies') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Partner Companies</h1></div><div class="grid-cols-3">${companies.map(c => `<div class="card"><strong>${esc(c.name)}</strong><div class="text-muted text-sm mt-8">${esc(c.industry || 'Technology')}</div></div>`).join('') || '<div class="card text-muted">No companies yet</div>'}</div>`;
+        } else if (activeTab === 'offers') {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Offer Letters</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Student</th><th>Company</th><th>Status</th></tr></thead><tbody>${offers.map(o => `<tr><td>${esc(o.studentName || o.studentId)}</td><td>${esc(o.companyName)}</td><td><span class="badge badge-info">${esc(o.status || 'ISSUED')}</span></td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">No offers yet</td></tr>'}</tbody></table></div></div>`;
+        } else {
+          content.innerHTML = `<div class="page-header"><h1 class="page-title">Students</h1></div><div class="card card-flush"><div class="table-wrapper"><table><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>PRS</th></tr></thead><tbody>${students.map(s => `<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.email)}</td><td>${esc(s.departmentName || '–')}</td><td><strong>${s.placementReadinessScore ?? 0}</strong></td></tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">No students yet</td></tr>'}</tbody></table></div></div>`;
+        }
+        refreshIcons();
+      }
+      load();
+    }
+  </script>
+</body>
+</html>

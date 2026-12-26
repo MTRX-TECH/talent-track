@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-role="parent">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parent Portal — TalentTrack Enterprise</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { apiFetch, esc, requireAuth } from '/js/api.js';
+    import { mountDashboardShell, showToast, refreshIcons } from '/js/layout.js';
+
+    const user = requireAuth(['parent']);
+    if (user) {
+      let activeTab = 'overview';
+      let tracking = null, queries = [];
+
+      const content = mountDashboardShell({
+        user,
+        portalTitle: 'Parent Portal',
+        navItems: [
+          { section: 'Ward Tracking' },
+          { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+          { id: 'messages', label: 'Mentor Messages', icon: 'message-square' }
+        ],
+        activeTab,
+        onTabChange: (tab) => { activeTab = tab; render(); }
+      });
+
+      async function load() {
+        const [tR, qR] = await Promise.all([
+          apiFetch('/parent/placement-tracking').catch(() => null),
+          apiFetch('/parent/contact-mentor').catch(() => ({ queries: [] }))
+        ]);
+        tracking = tR; queries = qR.queries || [];
+        render();
+      }
+
+      function render() {
+        const child = tracking?.children?.[0] || tracking?.student || {};
+        const prs = child.prs ?? child.placementReadinessScore ?? 78;
+        const r = 45, circ = 2 * Math.PI * r, offset = circ - (prs / 100) * circ;
+
+        if (activeTab === 'overview') {
+          content.innerHTML = `
+            <div class="page-header"><div><h1 class="page-title">Parent Portal</h1><p class="page-subtitle">Monitor your ward's academic &amp; placement progress</p></div></div>
+            <div class="card mb-24">
+              <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div class="user-avatar" style="width:52px;height:52px;font-size:1.1rem;">${esc((child.name || 'AR').slice(0,2).toUpperCase())}</div>
+                <div style="flex:1;min-width:180px;">
+                  <div style="font-weight:700;font-size:1.1rem;">${esc(child.name || 'Linked Ward')}</div>
+                  <div class="text-muted text-sm">${esc(child.dept || child.departmentName || 'Computer Science')} · ${esc(child.rollNumber || '')}</div>
+                  <span class="badge badge-${prs >= 75 ? 'success' : 'warning'}" style="margin-top:6px;">${prs >= 75 ? 'Ready for Placement' : 'Active Preparation'}</span>
+                </div>
+                <div style="margin-left:auto;position:relative;width:88px;height:88px;flex-shrink:0;">
+                  <svg width="88" height="88" viewBox="0 0 100 100" style="transform:rotate(-90deg);display:block;">
+                    <circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--card-border)" stroke-width="8" />
+                    <circle cx="50" cy="50" r="${r}" fill="none" stroke="${prs >= 75 ? 'var(--role-primary)' : 'var(--color-amber)'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" />
+                  </svg>
+                  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <span style="font-size:1.25rem;font-weight:800;line-height:1;">${prs}</span>
+                    <span style="font-size:0.62rem;color:var(--text-muted);font-weight:700;letter-spacing:0.06em;margin-top:2px;">PRS</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="grid-cols-3">
+              <div class="stat-card"><div class="stat-label">TOTAL APPLICATIONS</div><div class="stat-value">${tracking?.totalApplications ?? 0}</div></div>
+              <div class="stat-card"><div class="stat-label">OFFERS RECEIVED</div><div class="stat-value" style="color:var(--color-green);">${tracking?.offersCount ?? 0}</div></div>
+              <div class="stat-card"><div class="stat-label">INTERVIEWS SCHEDULED</div><div class="stat-value" style="color:var(--color-amber);">${tracking?.interviewsCount ?? 0}</div></div>
+            </div>
+          `;
+        } else {
+          content.innerHTML = `
+            <div class="page-header"><h1 class="page-title">Mentor Messages</h1></div>
+            <div class="card mb-20">
+              <form id="tt-parent-msg-form">
+                <div class="input-group"><label class="input-label">Subject</label><input id="pm-sub" required placeholder="Subject..." /></div>
+                <div class="input-group"><label class="input-label">Message</label><textarea id="pm-msg" required placeholder="Write to mentor..."></textarea></div>
+                <button type="submit" class="btn btn-primary">Send Message</button>
+              </form>
+            </div>
+            <div class="grid-cols-1">${queries.map(q => `<div class="card"><strong>${esc(q.subject)}</strong><div class="text-muted text-sm mt-8">${esc(q.message)}</div></div>`).join('') || '<div class="card text-muted">No messages yet</div>'}</div>
+          `;
+          document.getElementById('tt-parent-msg-form').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+              await apiFetch('/parent/contact-mentor', { method: 'POST', body: JSON.stringify({ subject: document.getElementById('pm-sub').value, message: document.getElementById('pm-msg').value }) });
+              showToast('success', 'Sent', 'Message delivered to mentor.');
+              load();
+            } catch (err) { showToast('error', 'Failed', err.message); }
+          };
+        }
+        refreshIcons();
+      }
+      load();
+    }
+  </script>
+</body>
+</html>
